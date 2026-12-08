@@ -233,6 +233,101 @@ html[lang="ml"] .prose-edakkom li {
   filter: sepia(0.2) contrast(1.03);
 }
 
+/* ——— Christmas season (1 Dec – 6 Jan): Kerala paper-star lanterns ——— */
+@keyframes lantern-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes lantern-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes lantern-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Swings from the top of its string. */
+.lantern {
+  transform-origin: 50% 0;
+  animation: lantern-sway 6s ease-in-out infinite;
+}
+.lantern-glow {
+  animation: lantern-glow 3.4s ease-in-out infinite;
+}
+.lantern-in {
+  animation: lantern-drop 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* The wreath on its ribbon: heavier, so it barely moves. */
+@keyframes sway-soft {
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+.sway-soft {
+  transform-origin: 50% 0;
+  animation: sway-soft 8s ease-in-out infinite;
+}
+/* Fairy lights and glints. Stepped, so the browser redraws a few times a
+   second rather than every frame, and it reads as real twinkling. */
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.twinkle {
+  animation: twinkle 2.4s steps(4) infinite;
+}
+/* Night sky behind the Christmas card: warm lantern light, faint stars. */
+.xmas-night {
+  background:
+    radial-gradient(ellipse 60% 70% at 82% 18%, rgb(255 196 110 / 0.2), transparent 70%),
+    linear-gradient(160deg, #1f2715 0%, var(--color-coal) 55%, #2b1713 100%);
+}
+.xmas-sky {
+  opacity: 0.7;
+  background-image:
+    radial-gradient(1.2px 1.2px at 24px 38px, #fff7e0, transparent),
+    radial-gradient(1px 1px at 130px 90px, #fff7e0, transparent),
+    radial-gradient(1.5px 1.5px at 210px 24px, #ffe6a8, transparent),
+    radial-gradient(1px 1px at 76px 140px, #fff7e0, transparent),
+    radial-gradient(1px 1px at 182px 170px, #fff7e0, transparent);
+  background-size: 240px 200px;
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 85%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lantern,
+  .lantern-glow,
+  .lantern-in,
+  .sway-soft,
+  .twinkle {
+    animation: none;
+  }
+}
+
 /* Glass input on photo cards (the "Plan your trip" form) */
 .glass {
   background: color-mix(in srgb, var(--color-coal) 45%, transparent);

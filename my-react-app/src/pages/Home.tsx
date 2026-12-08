@@ -12,6 +12,7 @@ import { BeforeAfter, CardGrid, LimeCta, PhotoCarousel, SectionHead, SplitPanel,
 import { AdArea } from '../components/AdArea';
 import { WeatherCard, WeatherChip } from '../components/Weather';
 import { Reels } from '../components/Reels';
+import { ChristmasCard, ChristmasChip, HeroDecor } from '../components/Christmas';
 
 function HeroDisplay() {
   const { t, lang } = useLang();
@@ -130,10 +131,14 @@ export default function Home() {
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-coal/75 via-coal/35 to-coal/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-coal/85 via-coal/30 to-coal/40 sm:from-coal/60 sm:via-transparent" />
+          <HeroDecor />
           <Container className="relative pt-28 pb-10 sm:pb-14">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <p className="label text-ivory/80">{t({ en: 'Kannur · Taliparamba · PIN 670581', ml: 'കണ്ണൂർ · തളിപ്പറമ്പ് · 670581' })}</p>
-              <WeatherChip />
+              <div className="flex flex-wrap items-center gap-2">
+                <ChristmasChip />
+                <WeatherChip />
+              </div>
             </div>
             <div className="mt-6">
               <HeroDisplay />
@@ -145,6 +150,9 @@ export default function Home() {
           </Container>
         </div>
       </section>
+
+      {/* ——— Christmas (1 Dec – 6 Jan only) ——— */}
+      <ChristmasCard />
 
       {/* ——— Discover ——— */}
       <section id="explore" className="py-20 sm:py-28">
