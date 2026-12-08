@@ -350,7 +350,38 @@ function Wreath({ className = '' }: { className?: string }) {
   );
 }
 
-/** The wreath hanging from the top of the card on a red ribbon, with the bow at the top. */
+/** A pair of gold jingle bells tied with a small red bow. */
+function JingleBells({ className = '' }: { className?: string }) {
+  const id = useId().replace(/:/g, '');
+  const bell = (x: number, tilt: number) => (
+    <g transform={`translate(${x} 44) rotate(${tilt})`}>
+      <circle cy="-15" r="3.5" stroke={GOLD} strokeWidth="2" fill="none" />
+      <path d="M-14 16C-14 2-10-11 0-12C10-11 14 2 14 16L18 22H-18Z" fill={`url(#j${id})`} />
+      <path d="M-7 10C-7 0-5-6 0-8" stroke="#fff8dc" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.7" />
+      <rect x="-19" y="20" width="38" height="5" rx="2.5" fill="#c98d2a" />
+      <circle cy="28" r="4" fill="#7a5413" />
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 90 84" className={className} aria-hidden>
+      <defs>
+        <linearGradient id={`j${id}`} x1="0" x2="1">
+          <stop offset="0" stopColor="#a8761c" />
+          <stop offset="0.45" stopColor="#ffe08a" />
+          <stop offset="1" stopColor="#b9862a" />
+        </linearGradient>
+      </defs>
+      <path d="M45 14L30 27M45 14L60 27" stroke="#c8372d" strokeWidth="3" strokeLinecap="round" />
+      {bell(29, 14)}
+      {bell(61, -14)}
+      <path d="M45 14C38 2 26 4 29 11C31 16 39 16 45 14Z" fill="#d8443a" />
+      <path d="M45 14C52 2 64 4 61 11C59 16 51 16 45 14Z" fill="#d8443a" />
+      <circle cx="45" cy="14" r="4" fill="#b52f22" />
+    </svg>
+  );
+}
+
+/** The wreath hanging from the top of the card on a red ribbon: bow at the top, bells at the bottom. */
 function HangingWreath({ className = '' }: { className?: string }) {
   return (
     <div className={className}>
@@ -360,9 +391,127 @@ function HangingWreath({ className = '' }: { className?: string }) {
         <div className="relative -mt-[9%] w-full">
           <Wreath className="w-full" />
           <RibbonBow className="absolute top-[-7%] left-1/2 w-[46%] -translate-x-1/2 drop-shadow-[0_3px_4px_rgb(0_0_0/0.35)]" />
+          <div className="absolute top-[83%] left-1/2 w-[34%] -translate-x-1/2">
+            <div className="bell-swing">
+              <JingleBells className="w-full drop-shadow-[0_3px_4px_rgb(0_0_0/0.35)]" />
+            </div>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** One tier of the tree: a triangle with a scalloped lower edge. */
+function tier(cx: number, top: number, bottom: number, half: number, n: number) {
+  let d = `M${cx} ${top}L${cx + half} ${bottom}`;
+  const step = (2 * half) / n;
+  for (let i = 0; i < n; i++) {
+    const x0 = cx + half - i * step;
+    d += `Q${f(x0 - step / 2)} ${bottom + 9} ${f(x0 - step)} ${bottom}`;
+  }
+  return `${d}Z`;
+}
+
+/** A small wrapped gift with a ribbon and bow. */
+function Gift({ x, y, w, h, box, ribbon }: { x: number; y: number; w: number; h: number; box: string; ribbon: string }) {
+  const cx = x + w / 2;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx="3" fill={box} />
+      <rect x={x + w * 0.72} y={y} width={w * 0.28} height={h} fill="#000" opacity="0.14" />
+      <rect x={cx - w * 0.08} y={y} width={w * 0.16} height={h} fill={ribbon} />
+      <rect x={x} y={y + h * 0.38} width={w} height={h * 0.14} fill={ribbon} />
+      <path d={`M${cx} ${y}c-7-13-23-13-21-3c2 8 14 6 21 3z`} fill={ribbon} />
+      <path d={`M${cx} ${y}c7-13 23-13 21-3c-2 8-14 6-21 3z`} fill={ribbon} />
+      <circle cx={cx} cy={y - 1} r="3.8" fill={ribbon} />
+    </g>
+  );
+}
+
+const TIERS = [
+  { top: 98, bottom: 204, half: 74, n: 6 },
+  { top: 70, bottom: 164, half: 60, n: 5 },
+  { top: 44, bottom: 124, half: 46, n: 4 },
+  { top: 22, bottom: 86, half: 32, n: 3 },
+];
+const TREE_BAUBLES: [number, number, string][] = [
+  [214, 190, '#d23a2e'], [262, 182, '#e2a93a'], [298, 196, '#f4f0de'], [236, 150, '#f4f0de'],
+  [278, 146, '#d23a2e'], [222, 112, '#e2a93a'], [266, 108, '#f4f0de'], [248, 74, '#d23a2e'],
+];
+
+/** Decorated Christmas tree in a pot, a stack of gifts and a candy cane. */
+function ChristmasScene({ className = '' }: { className?: string }) {
+  const id = useId().replace(/:/g, '');
+  const lights = useMemo(() => {
+    const rand = random(1225);
+    return TIERS.flatMap((t) =>
+      Array.from({ length: 6 }, () => {
+        const y = t.top + 14 + rand() * (t.bottom - t.top - 18);
+        const spread = ((y - t.top) / (t.bottom - t.top)) * t.half * 0.85;
+        return { x: 250 + (rand() * 2 - 1) * spread, y };
+      }),
+    );
+  }, []);
+  return (
+    <svg viewBox="0 0 360 232" className={`overflow-visible ${className}`} aria-hidden>
+      <defs>
+        <linearGradient id={`t${id}`} x1="0" x2="1">
+          <stop offset="0" stopColor="#1f3d1d" />
+          <stop offset="0.55" stopColor="#3f7336" />
+          <stop offset="1" stopColor="#5f9a46" />
+        </linearGradient>
+        <radialGradient id={`s${id}`}>
+          <stop offset="0" stopColor="#ffd98a" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#ffb85c" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="180" cy="229" rx="168" ry="6" fill="#000" opacity="0.35" />
+      {/* Tree */}
+      <rect x="243" y="194" width="14" height="16" fill="#5a3b22" />
+      {TIERS.map((t, i) => (
+        <path key={i} d={tier(250, t.top, t.bottom, t.half, t.n)} fill={`url(#t${id})`} />
+      ))}
+      {TIERS.map((t, i) => (
+        <path
+          key={i}
+          d={`M${f(250 - t.half * 0.78)} ${t.bottom - 14}Q250 ${t.bottom + 2} ${f(250 + t.half * 0.78)} ${t.bottom - 26}`}
+          stroke={GOLD}
+          strokeWidth="2.6"
+          strokeDasharray="0.1 5.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+      ))}
+      {TREE_BAUBLES.map(([x, y, c], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r="5.5" fill={c} />
+          <circle cx={x - 1.8} cy={y - 1.8} r="1.6" fill="#fff" opacity="0.7" />
+        </g>
+      ))}
+      {[0, 1].map((n) => (
+        <g key={n} className="twinkle" style={{ animationDuration: `${2.3 + n * 0.8}s`, animationDelay: `-${n * 1.1}s` }}>
+          {lights.filter((_, i) => i % 2 === n).map((p, i) => (
+            <g key={i}>
+              <circle cx={f(p.x)} cy={f(p.y)} r="5" fill="#ffe9a8" opacity="0.3" />
+              <circle cx={f(p.x)} cy={f(p.y)} r="1.9" fill="#fff6d6" />
+            </g>
+          ))}
+        </g>
+      ))}
+      <circle className="lantern-glow" cx="250" cy="20" r="26" fill={`url(#s${id})`} />
+      <polygon points={starPoints(250, 20, 15, 6.5)} fill="#f7d27a" stroke="#fff3cf" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* Pot */}
+      <path d="M224 206H276L270 229H230Z" fill="#a5482f" />
+      <rect x="224" y="206" width="52" height="6" fill={GOLD} opacity="0.85" />
+      {/* Gifts */}
+      <Gift x={36} y={150} w={84} h={79} box="#c8372d" ribbon={GOLD} />
+      <Gift x={52} y={110} w={54} h={40} box="#3f7336" ribbon="#f4f0de" />
+      <Gift x={118} y={174} w={68} h={55} box="#efe6c8" ribbon="#c8372d" />
+      {/* Candy cane, leaning on the gifts */}
+      <path d="M198 229L203 160Q205 141 219 144Q229 148 225 161" stroke="#fffaf0" strokeWidth="7" strokeLinecap="round" fill="none" />
+      <path d="M198 229L203 160Q205 141 219 144Q229 148 225 161" stroke="#d23a2e" strokeWidth="7" strokeDasharray="5 6" fill="none" />
+    </svg>
   );
 }
 
@@ -424,7 +573,7 @@ export function ChristmasCard() {
           </div>
           <Tinsel y={-6} sag={26} span={300} />
           <FairyLights y={-2} sag={40} span={300} shift={0.5} wire="rgb(244 240 222 / 0.28)" />
-          <div className="relative p-8 pt-[15rem] sm:p-12 sm:pt-[19rem] lg:max-w-[58%] lg:p-16 lg:pt-24">
+          <div className="relative p-8 pt-[16rem] sm:p-12 sm:pt-[19rem] lg:max-w-[58%] lg:p-16 lg:pt-24">
             <p className="label text-[#f6d68a]">✦ {t(countdown(today))}</p>
             <Headline
               plain={{ en: 'Christmas in', ml: 'എടക്കോമിലെ' }}
@@ -441,6 +590,11 @@ export function ChristmasCard() {
               <Pill to="/contribute" tone="ivory">{t({ en: 'Share Christmas photos', ml: 'ക്രിസ്മസ് ചിത്രങ്ങൾ അയക്കൂ' })}</Pill>
               <Pill to="/religious-places" tone="outline-light">{t({ en: 'Churches of Edakkom', ml: 'എടക്കോമിലെ ദേവാലയങ്ങൾ' })}</Pill>
             </div>
+          </div>
+          {/* Tree and gifts stand on the card's bottom edge: below the buttons on
+              phones, in the bottom-right corner under the wreath on wide screens. */}
+          <div aria-hidden className="pointer-events-none relative -mt-4 mr-5 ml-auto w-[250px] sm:-mt-8 sm:mr-10 sm:w-[300px] lg:absolute lg:right-[3%] lg:bottom-0 lg:m-0 lg:w-[300px]">
+            <ChristmasScene className="block w-full" />
           </div>
         </div>
       </Container>

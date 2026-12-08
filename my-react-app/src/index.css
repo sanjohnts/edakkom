@@ -287,6 +287,20 @@ html[lang="ml"] .prose-edakkom li {
   transform-origin: 50% 0;
   animation: sway-soft 8s ease-in-out infinite;
 }
+/* Jingle bells: a quick little swing under the wreath. */
+@keyframes bell-swing {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+.bell-swing {
+  transform-origin: 50% 10%;
+  animation: bell-swing 2.6s ease-in-out infinite;
+}
 /* Fairy lights and glints. Stepped, so the browser redraws a few times a
    second rather than every frame, and it reads as real twinkling. */
 @keyframes twinkle {
@@ -323,6 +337,7 @@ html[lang="ml"] .prose-edakkom li {
   .lantern-glow,
   .lantern-in,
   .sway-soft,
+  .bell-swing,
   .twinkle {
     animation: none;
   }
