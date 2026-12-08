@@ -11,6 +11,7 @@ import { Container, Headline, Label, Photo, Pill, Reveal } from '../components/u
 import { BeforeAfter, CardGrid, LimeCta, PhotoCarousel, SectionHead, SplitPanel, StatRow, Steps } from '../components/sections';
 import { AdArea } from '../components/AdArea';
 import { WeatherCard, WeatherChip } from '../components/Weather';
+import { Reels } from '../components/Reels';
 
 function HeroDisplay() {
   const { t, lang } = useLang();
@@ -225,6 +226,9 @@ export default function Home() {
 
       {/* ——— Culture ——— */}
       <PhotoCarousel photos={culture} no="" label={{ en: 'Culture & tradition', ml: 'സംസ്കാരം' }} plain={{ en: 'Shaped by fire', ml: 'തീയും താളവും' }} italic={{ en: 'and faith.', ml: 'വിശ്വാസവും.' }} />
+
+      {/* ——— Instagram reels ——— */}
+      <Reels />
 
       {/* ——— Old vs new ——— */}
       <section className="pb-20 sm:pb-28">
