@@ -199,6 +199,16 @@ export const PHOTOS: Photo[] = [
     caption: { en: 'A Theyyam under ceremonial umbrellas, surrounded by villagers.', ml: 'മുത്തുക്കുടകൾക്കു കീഴിൽ നാട്ടുകാർക്ക് നടുവിൽ തെയ്യം.' },
   },
   {
+    // A real photo of Edakkom's old school, sent in by the site's owner. Add the
+    // school's name, the year and the photographer once known, then mark it 'verified'.
+    id: 'old-school-building', src: 'old-school-building', category: 'education', era: 'old', status: 'to-verify',
+    title: { en: 'The old school', ml: 'പഴയ സ്കൂൾ' },
+    caption: {
+      en: 'The old tiled-roof school building and its ground. Do you know the school’s name or when this was taken? Tell us.',
+      ml: 'ഓടിട്ട പഴയ സ്കൂൾ കെട്ടിടവും മുറ്റവും. സ്കൂളിന്റെ പേരോ ചിത്രമെടുത്ത വർഷമോ അറിയാമോ? ഞങ്ങളെ അറിയിക്കൂ.',
+    },
+  },
+  {
     id: 'old-classroom-malayalam', src: 'old-classroom-malayalam', category: 'education', era: 'old', status: 'reference', year: 'c. 1930s',
     title: { en: 'Learning the Malayalam letters', ml: 'മലയാള അക്ഷരം പഠിക്കുന്നു' },
     caption: { en: 'A teacher points to letters on the blackboard; children sit on mats with letters before them.', ml: 'ബോർഡിലെ അക്ഷരങ്ങൾ ടീച്ചർ ചൂണ്ടുന്നു; പായയിലിരുന്ന് കുട്ടികൾ പഠിക്കുന്നു.' },

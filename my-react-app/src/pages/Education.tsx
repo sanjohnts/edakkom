@@ -95,9 +95,12 @@ export default function Education() {
             label={{ en: 'From the archive', ml: 'ആർക്കൈവിൽ നിന്ന്' }}
             plain={{ en: 'School days,', ml: 'പഴയ' }}
             italic={{ en: 'long ago.', ml: 'സ്കൂൾ ദിനങ്ങൾ.' }}
-            side={{ en: 'Representative photographs of Kerala schools in the early twentieth century.', ml: 'ഇരുപതാം നൂറ്റാണ്ടിന്റെ തുടക്കത്തിലെ കേരളീയ സ്കൂളുകളുടെ മാതൃകാ ചിത്രങ്ങൾ.' }}
+            side={{
+              en: 'Edakkom’s old school, and representative photographs of Kerala schools in the early twentieth century.',
+              ml: 'എടക്കോമിലെ പഴയ സ്കൂളും, ഇരുപതാം നൂറ്റാണ്ടിന്റെ തുടക്കത്തിലെ കേരളീയ സ്കൂളുകളുടെ മാതൃകാ ചിത്രങ്ങളും.',
+            }}
           />
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
+          <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {archive.map((p, i) => (
               <Reveal key={p.id} delay={i * 80}>
                 <figure>
