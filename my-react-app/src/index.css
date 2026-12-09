@@ -315,22 +315,114 @@ html[lang="ml"] .prose-edakkom li {
 .twinkle {
   animation: twinkle 2.4s steps(4) infinite;
 }
-/* Night sky behind the Christmas card: warm lantern light, faint stars. */
-.xmas-night {
+/* ——— The red "Christmas in Edakkom" card ——— */
+.xmas-red {
   background:
-    radial-gradient(ellipse 60% 70% at 82% 18%, rgb(255 196 110 / 0.2), transparent 70%),
-    linear-gradient(160deg, #1f2715 0%, var(--color-coal) 55%, #2b1713 100%);
+    radial-gradient(ellipse 42% 55% at 50% 64%, rgb(255 130 110 / 0.32), transparent 70%),
+    linear-gradient(180deg, #d42a31 0%, #c11d26 55%, #a8131c 100%);
 }
-.xmas-sky {
-  opacity: 0.7;
-  background-image:
-    radial-gradient(1.2px 1.2px at 24px 38px, #fff7e0, transparent),
-    radial-gradient(1px 1px at 130px 90px, #fff7e0, transparent),
-    radial-gradient(1.5px 1.5px at 210px 24px, #ffe6a8, transparent),
-    radial-gradient(1px 1px at 76px 140px, #fff7e0, transparent),
-    radial-gradient(1px 1px at 182px 170px, #fff7e0, transparent);
-  background-size: 240px 200px;
-  mask-image: linear-gradient(to bottom, #000 30%, transparent 85%);
+/* Script lettering for the word "Christmas". */
+.xmas-script {
+  font-family: "Yellowtail", "Playfair Display", cursive;
+  text-shadow: 0 6px 24px rgb(90 0 10 / 0.35);
+}
+/* The word writes itself on, left to right, once the card is on screen.
+   The clip reaches past the box so the script's swashes are never cut. */
+@keyframes write-on {
+  from {
+    clip-path: inset(-30% 105% -30% -6%);
+  }
+  to {
+    clip-path: inset(-30% -6% -30% -6%);
+  }
+}
+.xmas-unwritten {
+  clip-path: inset(-30% 105% -30% -6%);
+}
+.write-on {
+  animation: write-on 2.2s cubic-bezier(0.55, 0.1, 0.25, 1) both;
+}
+/* Pine silhouettes drifting left; --tile is one tile's width, so the loop is seamless. */
+@keyframes forest-drift {
+  to {
+    transform: translateX(var(--tile));
+  }
+}
+.xmas-forest {
+  background-repeat: repeat-x;
+  animation: forest-drift 90s linear infinite;
+}
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 0), 1250px, 0);
+  }
+}
+.snowflake {
+  animation: snow-fall 14s linear infinite;
+}
+/* Each slide's art rises in; its text follows a moment later. */
+@keyframes xmas-pop {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.xmas-pop {
+  transform-origin: 50% 100%;
+  animation: xmas-pop 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes xmas-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.xmas-rise {
+  animation: xmas-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s both;
+}
+@keyframes xmas-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.xmas-bob {
+  animation: xmas-bob 3.2s ease-in-out infinite;
+}
+@keyframes star-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.star-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-spin 16s linear infinite;
+}
+@keyframes xmas-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.xmas-progress {
+  animation: xmas-progress 7s linear both;
 }
 @media (prefers-reduced-motion: reduce) {
   .lantern,
@@ -338,8 +430,22 @@ html[lang="ml"] .prose-edakkom li {
   .lantern-in,
   .sway-soft,
   .bell-swing,
-  .twinkle {
+  .twinkle,
+  .write-on,
+  .xmas-forest,
+  .snowflake,
+  .xmas-pop,
+  .xmas-rise,
+  .xmas-bob,
+  .star-rays,
+  .xmas-progress {
     animation: none;
+  }
+  .xmas-unwritten {
+    clip-path: none;
+  }
+  .snowflake {
+    display: none;
   }
 }
 
