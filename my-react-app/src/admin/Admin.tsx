@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { PHOTO_BUCKET, publicPhotoUrl, supabase } from '../lib/supabase';
+import { PHOTO_BUCKET, publicPhotoUrl, publicVideoUrl, supabase, VIDEO_BUCKET } from '../lib/supabase';
 import { CATEGORIES } from '../data/photos';
 import { Container, Label } from '../components/ui';
+import { ImageEditor } from './ImageEditor';
 
 /* ————————————————————————————————————————————————
    Admin dashboard (English only — for the site team)
@@ -12,7 +13,7 @@ import { Container, Label } from '../components/ui';
 type Field = {
   key: string;
   label: string;
-  type?: 'text' | 'textarea' | 'date' | 'number' | 'select' | 'image' | 'checkbox';
+  type?: 'text' | 'textarea' | 'date' | 'number' | 'select' | 'image' | 'video' | 'checkbox';
   options?: { value: string; label: string }[];
   required?: boolean;
   list?: boolean; // show in table
@@ -36,6 +37,21 @@ const TABLES: TableConfig[] = [
       { key: 'year', label: 'Year / decade', list: true },
       { key: 'credit', label: 'Photo credit' },
       { key: 'published', label: 'Published', type: 'checkbox', list: true },
+    ],
+  },
+  {
+    table: 'video_items',
+    title: 'Videos',
+    order: 'created_at',
+    fields: [
+      { key: 'storage_path', label: 'Video (MP4, up to 50 MB)', type: 'video', required: true, list: true },
+      { key: 'poster_path', label: 'Cover image', type: 'image', list: true },
+      { key: 'title_en', label: 'Title (English)', required: true, list: true },
+      { key: 'title_ml', label: 'Title (Malayalam)' },
+      { key: 'caption_en', label: 'Caption (English)' },
+      { key: 'caption_ml', label: 'Caption (Malayalam)' },
+      { key: 'credit', label: 'Video credit' },
+      { key: 'published', label: 'Published (shown with the homepage reels)', type: 'checkbox', list: true },
     ],
   },
   {
@@ -91,13 +107,45 @@ const TABLES: TableConfig[] = [
 const input = 'w-full rounded-2xl border border-ink/20 bg-white px-3 py-2 text-sm outline-none focus:border-ink';
 const btn = 'label rounded-full px-3.5 py-2 transition-colors';
 
-async function uploadImage(file: File, folder: string) {
+async function uploadFile(file: Blob, folder: string, bucket = PHOTO_BUCKET, ext = 'jpg') {
   if (!supabase) throw new Error('Not connected');
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+  if (file instanceof File) ext = file.name.split('.').pop()?.toLowerCase() || ext;
   const path = `${folder}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type });
+  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type });
   if (error) throw error;
   return path;
+}
+
+/** Saves an image from the editor as a new file; the original is kept. */
+const uploadEdited = (blob: Blob) => uploadFile(blob, 'edited', PHOTO_BUCKET, 'jpg');
+
+/** Grabs a still frame (about 1 s in) from a video to use as its cover image. */
+async function capturePoster(src: string): Promise<Blob | null> {
+  const v = document.createElement('video');
+  v.crossOrigin = 'anonymous';
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = 'auto';
+  const timeout = new Promise<null>((r) => setTimeout(() => r(null), 20000));
+  const grab = (async () => {
+    v.src = src;
+    await new Promise((res, rej) => {
+      v.onloadeddata = res;
+      v.onerror = rej;
+    });
+    v.currentTime = Math.min(1, (v.duration || 2) / 2);
+    await new Promise((res) => (v.onseeked = res));
+    const scale = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * scale);
+    c.height = Math.round(v.videoHeight * scale);
+    c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height);
+    return new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.85));
+  })().catch(() => null);
+  const blob = await Promise.race([grab, timeout]);
+  v.removeAttribute('src');
+  v.load();
+  return blob;
 }
 
 /* ——— Login ——— */
@@ -124,18 +172,62 @@ function Login() {
 /* ——— Submissions review ——— */
 type Submission = {
   id: string; created_at: string; type: string; name: string; contact: string; title: string; description: string;
-  year: string; location: string; credit_name: boolean; storage_path: string | null; status: string; admin_note: string | null;
+  year: string; location: string; credit_name: boolean; storage_path: string | null; media_type: 'image' | 'video' | null;
+  status: string; admin_note: string | null;
 };
+
+/** Older rows have no media_type; guess from the file extension. */
+const isVideoRow = (r: Submission) =>
+  r.media_type === 'video' || (!r.media_type && /\.(mp4|mov|webm|m4v|3gp)$/i.test(r.storage_path ?? ''));
 
 function Submissions() {
   const [rows, setRows] = useState<Submission[]>([]);
   const [status, setStatus] = useState('pending');
+  const [media, setMedia] = useState<'all' | 'image' | 'video'>('all');
   const [busy, setBusy] = useState(false);
+  const [editingImage, setEditingImage] = useState<Submission | null>(null);
 
   const load = useCallback(async () => {
     const { data } = await supabase!.from('submissions').select('*').eq('status', status).order('created_at', { ascending: false });
     setRows((data as Submission[]) ?? []);
   }, [status]);
+
+  const shown = rows.filter((r) => media === 'all' || (r.storage_path && (media === 'video') === isVideoRow(r)));
+
+  async function saveEditedImage(r: Submission, blob: Blob) {
+    const path = await uploadEdited(blob);
+    const { error } = await supabase!.from('submissions').update({ storage_path: path, media_type: 'image' }).eq('id', r.id);
+    if (error) throw error;
+    setEditingImage(null);
+    load();
+  }
+
+  async function publishToReels(r: Submission) {
+    if (!r.storage_path || !window.confirm('Publish this video with the homepage reels? You can change its title and caption later in the Videos tab.')) return;
+    setBusy(true);
+    try {
+      const poster = await capturePoster(publicVideoUrl(r.storage_path));
+      const poster_path = poster ? await uploadFile(poster, 'posters') : null;
+      const caption = [r.location, r.year].filter(Boolean).join(' · ') || null;
+      const { error } = await supabase!.from('video_items').insert({
+        storage_path: r.storage_path,
+        poster_path,
+        title_en: r.title,
+        title_ml: r.title,
+        caption_en: caption,
+        caption_ml: caption,
+        credit: r.credit_name ? r.name : null,
+        published: true,
+        submission_id: r.id,
+      });
+      if (error) throw error;
+      await supabase!.from('submissions').update({ status: 'approved' }).eq('id', r.id);
+    } catch (x) {
+      alert(x instanceof Error ? x.message : String(x));
+    }
+    setBusy(false);
+    load();
+  }
   useEffect(() => void load(), [load]);
 
   async function setRowStatus(id: string, s: string) {
@@ -178,23 +270,31 @@ function Submissions() {
             {s}
           </button>
         ))}
+        <span className="mx-1 w-px self-stretch bg-ink/15" />
+        {(['all', 'image', 'video'] as const).map((m) => (
+          <button key={m} onClick={() => setMedia(m)} className={`${btn} border ${media === m ? 'border-ink bg-ink text-bone' : 'border-ink/20'}`}>
+            {m === 'all' ? 'all types' : m === 'image' ? 'photos' : 'videos'}
+          </button>
+        ))}
       </div>
-      {rows.length === 0 && <p className="mt-10 text-ink-faint">Nothing here.</p>}
+      {shown.length === 0 && <p className="mt-10 text-ink-faint">Nothing here.</p>}
       <div className="mt-6 space-y-4">
-        {rows.map((r) => (
-          <article key={r.id} className="grid gap-5 rounded-2xl bg-paper p-5 md:grid-cols-[200px_1fr]">
-            <div className="aspect-square overflow-hidden rounded-2xl bg-bone-2">
-              {r.storage_path ? (
+        {shown.map((r) => (
+          <article key={r.id} className={`grid gap-5 rounded-2xl bg-paper p-5 ${r.storage_path && isVideoRow(r) ? 'md:grid-cols-[320px_1fr]' : 'md:grid-cols-[200px_1fr]'}`}>
+            <div className={`overflow-hidden rounded-2xl bg-bone-2 ${r.storage_path && isVideoRow(r) ? '' : 'aspect-square'}`}>
+              {!r.storage_path ? (
+                <div className="label flex size-full items-center justify-center text-ink-faint">no file</div>
+              ) : isVideoRow(r) ? (
+                <video src={publicVideoUrl(r.storage_path)} controls playsInline preload="metadata" className="max-h-[480px] w-full bg-coal object-contain" />
+              ) : (
                 <a href={publicPhotoUrl(r.storage_path)} target="_blank" rel="noreferrer">
                   <img src={publicPhotoUrl(r.storage_path)} alt="" className="size-full object-cover" />
                 </a>
-              ) : (
-                <div className="label flex size-full items-center justify-center text-ink-faint">no photo</div>
               )}
             </div>
             <div>
               <p className="label text-ink-faint">
-                {r.type} · {new Date(r.created_at).toLocaleString()} · {r.year || 'no year'} · {r.location || 'no place'}
+                {r.storage_path && isVideoRow(r) ? '▶ video' : r.type} · {new Date(r.created_at).toLocaleString()} · {r.year || 'no year'} · {r.location || 'no place'}
               </p>
               <p className="headline mt-2 text-2xl">{r.title}</p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">{r.description}</p>
@@ -202,8 +302,17 @@ function Submissions() {
                 <strong>{r.name}</strong> · <span className="text-ink-soft">{r.contact}</span> · {r.credit_name ? 'credit by name' : 'no name credit'}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {r.storage_path && (
-                  <button disabled={busy} onClick={() => publishToGallery(r)} className={`${btn} bg-lime`}>Publish to gallery ↗</button>
+                {r.storage_path && !isVideoRow(r) && (
+                  <>
+                    <button disabled={busy} onClick={() => publishToGallery(r)} className={`${btn} bg-lime`}>Publish to gallery ↗</button>
+                    <button disabled={busy} onClick={() => setEditingImage(r)} className={`${btn} border border-ink/20`}>Edit image</button>
+                  </>
+                )}
+                {r.storage_path && isVideoRow(r) && (
+                  <>
+                    <button disabled={busy} onClick={() => publishToReels(r)} className={`${btn} bg-lime`}>{busy ? 'Publishing…' : 'Publish to videos ↗'}</button>
+                    <a href={publicVideoUrl(r.storage_path)} target="_blank" rel="noreferrer" download className={`${btn} border border-ink/20`}>Download</a>
+                  </>
                 )}
                 {r.status !== 'approved' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'approved')} className={`${btn} bg-coal text-bone`}>Mark approved</button>}
                 {r.status !== 'rejected' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'rejected')} className={`${btn} border border-ink/20`}>Reject</button>}
@@ -213,6 +322,13 @@ function Submissions() {
           </article>
         ))}
       </div>
+      {editingImage?.storage_path && (
+        <ImageEditor
+          src={publicPhotoUrl(editingImage.storage_path)}
+          onCancel={() => setEditingImage(null)}
+          onSave={(blob) => saveEditedImage(editingImage, blob)}
+        />
+      )}
     </div>
   );
 }
@@ -225,6 +341,21 @@ function Editor({ cfg }: { cfg: TableConfig }) {
   const [editing, setEditing] = useState<AnyRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
+  // An image being edited: either inside the open form, or straight from a table row.
+  const [imageEdit, setImageEdit] = useState<{ key: string; path: string; row?: AnyRow } | null>(null);
+
+  async function saveEditedImage(blob: Blob) {
+    if (!imageEdit) return;
+    const path = await uploadEdited(blob);
+    if (imageEdit.row?.id) {
+      const { error } = await supabase!.from(cfg.table).update({ [imageEdit.key]: path }).eq('id', imageEdit.row.id);
+      if (error) throw error;
+      load();
+    } else {
+      setEditing((e) => (e ? { ...e, [imageEdit.key]: path } : e));
+    }
+    setImageEdit(null);
+  }
 
   const load = useCallback(async () => {
     const { data } = await supabase!.from(cfg.table).select('*').order(cfg.order, { ascending: cfg.ascending ?? false });
@@ -243,9 +374,9 @@ function Editor({ cfg }: { cfg: TableConfig }) {
       const d = new FormData(e.currentTarget);
       const row: AnyRow = {};
       for (const f of cfg.fields) {
-        if (f.type === 'image') {
+        if (f.type === 'image' || f.type === 'video') {
           const file = d.get(f.key) as File | null;
-          if (file && file.size > 0) row[f.key] = await uploadImage(file, cfg.table);
+          if (file && file.size > 0) row[f.key] = await uploadFile(file, cfg.table, f.type === 'video' ? VIDEO_BUCKET : PHOTO_BUCKET);
           else if (editing?.[f.key]) row[f.key] = editing[f.key];
           else if (f.required) throw new Error(`${f.label} is required`);
         } else if (f.type === 'checkbox') row[f.key] = d.get(f.key) === 'on';
@@ -271,6 +402,7 @@ function Editor({ cfg }: { cfg: TableConfig }) {
   }
 
   const listed = cfg.fields.filter((f) => f.list);
+  const imageField = cfg.fields.find((f) => f.type === 'image');
 
   return (
     <div>
@@ -294,9 +426,23 @@ function Editor({ cfg }: { cfg: TableConfig }) {
                 ) : f.type === 'checkbox' ? (
                   <input type="checkbox" name={f.key} defaultChecked={Boolean(editing[f.key])} className="accent-ink" />
                 ) : f.type === 'image' ? (
-                  <div className="flex items-center gap-3">
-                    {typeof editing[f.key] === 'string' && <img src={publicPhotoUrl(editing[f.key] as string)} alt="" className="size-12 rounded object-cover" />}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {typeof editing[f.key] === 'string' && (
+                      <>
+                        <img src={publicPhotoUrl(editing[f.key] as string)} alt="" className="size-12 rounded object-cover" />
+                        <button type="button" onClick={() => setImageEdit({ key: f.key, path: editing[f.key] as string })} className={`${btn} border border-ink/20`}>
+                          Edit image
+                        </button>
+                      </>
+                    )}
                     <input type="file" name={f.key} accept="image/*" className="text-sm" />
+                  </div>
+                ) : f.type === 'video' ? (
+                  <div className="space-y-2">
+                    {typeof editing[f.key] === 'string' && (
+                      <video src={publicVideoUrl(editing[f.key] as string)} controls preload="metadata" className="max-h-64 rounded bg-coal" />
+                    )}
+                    <input type="file" name={f.key} accept="video/*" className="text-sm" />
                   </div>
                 ) : (
                   <input name={f.key} type={f.type ?? 'text'} defaultValue={(editing[f.key] as string) ?? ''} required={f.required} className={input} />
@@ -327,6 +473,8 @@ function Editor({ cfg }: { cfg: TableConfig }) {
                   <td key={f.key} className="py-2.5 pr-4">
                     {f.type === 'image' && r[f.key] ? (
                       <img src={publicPhotoUrl(r[f.key] as string)} alt="" className="size-12 rounded object-cover" />
+                    ) : f.type === 'video' && r[f.key] ? (
+                      <video src={publicVideoUrl(r[f.key] as string)} controls preload="metadata" className="h-24 rounded bg-coal" />
                     ) : f.type === 'checkbox' ? (
                       r[f.key] ? '✓' : '—'
                     ) : (
@@ -336,6 +484,13 @@ function Editor({ cfg }: { cfg: TableConfig }) {
                 ))}
                 <td className="py-2.5 text-right whitespace-nowrap">
                   <button onClick={() => setEditing(r)} className={`${btn} border border-ink/20`}>Edit</button>{' '}
+                  {imageField && typeof r[imageField.key] === 'string' && (
+                    <>
+                      <button onClick={() => setImageEdit({ key: imageField.key, path: r[imageField.key] as string, row: r })} className={`${btn} border border-ink/20`}>
+                        Edit image
+                      </button>{' '}
+                    </>
+                  )}
                   <button onClick={() => remove(r)} className={`${btn} text-laterite`}>Delete</button>
                 </td>
               </tr>
@@ -343,6 +498,7 @@ function Editor({ cfg }: { cfg: TableConfig }) {
           </tbody>
         </table>
       </div>
+      {imageEdit && <ImageEditor src={publicPhotoUrl(imageEdit.path)} onCancel={() => setImageEdit(null)} onSave={saveEditedImage} />}
     </div>
   );
 }

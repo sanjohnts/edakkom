@@ -6,7 +6,19 @@ import type { L } from '../lib/i18n';
  * To add a reel, re-encode it to that size, drop both files there and add
  * an entry here.
  */
-export type Reel = { id: string; src: string; poster: string; title: L; caption: L };
+export type Reel = { id: string; src: string; poster?: string; title: L; caption: L };
+
+/** A published row of the video_items table (videos approved in /admin). */
+export type VideoRow = {
+  id: string;
+  storage_path: string;
+  poster_path: string | null;
+  title_en: string;
+  title_ml: string | null;
+  caption_en: string | null;
+  caption_ml: string | null;
+  credit: string | null;
+};
 
 export const REELS: Reel[] = [
   {

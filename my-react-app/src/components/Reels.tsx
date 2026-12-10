@@ -1,7 +1,21 @@
 import type { SyntheticEvent } from 'react';
 import { useLang } from '../lib/i18n';
 import { CONTACT, instagramUrl } from '../data/site';
-import { REELS } from '../data/videos';
+import { REELS, type Reel, type VideoRow } from '../data/videos';
+import { useContent } from '../lib/useContent';
+import { publicPhotoUrl, publicVideoUrl } from '../lib/supabase';
+
+function fromRow(r: VideoRow): Reel {
+  const caption = r.caption_en || '';
+  const credit = r.credit ? `${caption ? ' · ' : ''}📷 ${r.credit}` : '';
+  return {
+    id: r.id,
+    src: publicVideoUrl(r.storage_path),
+    poster: r.poster_path ? publicPhotoUrl(r.poster_path) : undefined,
+    title: { en: r.title_en, ml: r.title_ml || r.title_en },
+    caption: { en: caption + credit, ml: (r.caption_ml || caption) + credit },
+  };
+}
 import { Container, Headline, Label, Pill, Reveal } from './ui';
 
 /** Starting one reel pauses any other video on the page. */
@@ -12,6 +26,7 @@ function pauseOthers(e: SyntheticEvent<HTMLVideoElement>) {
 /** The site's Instagram reels, playable on the page as tall 9:16 cards. */
 export function Reels() {
   const { t } = useLang();
+  const reels = useContent<Reel, VideoRow>('video_items', REELS, fromRow);
   return (
     <section className="pb-20 sm:pb-28">
       <Container>
@@ -33,15 +48,16 @@ export function Reels() {
             )}
           </Reveal>
           <div className="grid grid-cols-2 gap-3 sm:gap-5">
-            {REELS.map((r, i) => (
+            {reels.map((r, i) => (
               <Reveal key={r.id} as="figure" delay={i * 100} className="lg:w-[17.5rem]">
-                {/* preload="none": nothing is downloaded until the visitor presses play. */}
+                {/* preload={r.poster ? 'none' : 'metadata'}: nothing is downloaded until the visitor presses play
+                    (videos without a cover image load just enough to show their first frame). */}
                 <video
                   src={r.src}
                   poster={r.poster}
                   controls
                   playsInline
-                  preload="none"
+                  preload={r.poster ? 'none' : 'metadata'}
                   onPlay={pauseOthers}
                   aria-label={t(r.title)}
                   className="aspect-[9/16] w-full rounded-[var(--radius-card)] bg-coal object-cover"

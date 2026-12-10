@@ -2,21 +2,20 @@ import { useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { isBackendConnected, PHOTO_BUCKET, supabase } from '../lib/supabase';
+import { isBackendConnected, MAX_UPLOAD_MB, PHOTO_BUCKET, supabase, VIDEO_BUCKET } from '../lib/supabase';
 import { CONTACT } from '../data/site';
 import { Container, Label, Pill, Reveal } from '../components/ui';
 import { PageHero } from '../components/sections';
 
 const TYPES: { id: string; label: L }[] = [
   { id: 'photo', label: { en: 'A photograph', ml: 'ഫോട്ടോ' } },
+  { id: 'video', label: { en: 'A video', ml: 'വീഡിയോ' } },
   { id: 'story', label: { en: 'A story or memory', ml: 'കഥ / ഓർമ' } },
   { id: 'person', label: { en: 'A person’s profile', ml: 'വ്യക്തിയുടെ പ്രൊഫൈൽ' } },
   { id: 'place', label: { en: 'A place or institution', ml: 'സ്ഥലം / സ്ഥാപനം' } },
   { id: 'news', label: { en: 'Local news', ml: 'നാട്ടുവാർത്ത' } },
   { id: 'correction', label: { en: 'A correction', ml: 'തിരുത്ത്' } },
 ];
-
-const MAX_MB = 10;
 
 export default function Contribute() {
   useSeo('/contribute');
@@ -28,6 +27,7 @@ export default function Contribute() {
   const [type, setType] = useState(() => prefill.type || params.get('type') || 'photo');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
+  const isVideo = type === 'video';
 
   const field = 'w-full rounded-2xl border border-ink/15 bg-paper px-4 py-3 outline-none transition-colors focus:border-ink';
 
@@ -42,11 +42,20 @@ export default function Contribute() {
     try {
       const file = data.get('file') as File | null;
       let storage_path: string | null = null;
+      let media_type: 'image' | 'video' | null = null;
       if (file && file.size > 0) {
-        if (file.size > MAX_MB * 1024 * 1024) throw new Error(t({ en: `Photo is larger than ${MAX_MB} MB.`, ml: `ഫോട്ടോ ${MAX_MB} MB-യിൽ കൂടുതലാണ്.` }));
-        const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+        media_type = file.type.startsWith('video/') ? 'video' : 'image';
+        const max = MAX_UPLOAD_MB[media_type];
+        if (file.size > max * 1024 * 1024)
+          throw new Error(
+            media_type === 'video'
+              ? t({ en: `Video is larger than ${max} MB. Please send a shorter clip.`, ml: `വീഡിയോ ${max} MB-യിൽ കൂടുതലാണ്. ചെറിയ ക്ലിപ്പ് അയക്കൂ.` })
+              : t({ en: `Photo is larger than ${max} MB.`, ml: `ഫോട്ടോ ${max} MB-യിൽ കൂടുതലാണ്.` }),
+          );
+        const ext = file.name.split('.').pop()?.toLowerCase() || (media_type === 'video' ? 'mp4' : 'jpg');
         storage_path = `submissions/${crypto.randomUUID()}.${ext}`;
-        const up = await supabase.storage.from(PHOTO_BUCKET).upload(storage_path, file, { contentType: file.type });
+        const bucket = media_type === 'video' ? VIDEO_BUCKET : PHOTO_BUCKET;
+        const up = await supabase.storage.from(bucket).upload(storage_path, file, { contentType: file.type });
         if (up.error) throw up.error;
       }
       const ins = await supabase.from('submissions').insert({
@@ -59,6 +68,7 @@ export default function Contribute() {
         location: String(data.get('location') || ''),
         credit_name: data.get('credit') === 'on',
         storage_path,
+        media_type,
         language: lang,
       });
       if (ins.error) throw ins.error;
@@ -188,8 +198,19 @@ export default function Contribute() {
                 </div>
 
                 <label className="block">
-                  <span className="label text-ink-faint">{t({ en: `Photo (JPG/PNG, up to ${MAX_MB} MB)`, ml: `ഫോട്ടോ (JPG/PNG, ${MAX_MB} MB വരെ)` })}</span>
-                  <input name="file" type="file" accept="image/*" className={`${field} mt-2 file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-bone`} />
+                  <span className="label text-ink-faint">
+                    {isVideo
+                      ? t({ en: `Video (MP4/MOV, up to ${MAX_UPLOAD_MB.video} MB)`, ml: `വീഡിയോ (MP4/MOV, ${MAX_UPLOAD_MB.video} MB വരെ)` })
+                      : t({ en: `Photo (JPG/PNG, up to ${MAX_UPLOAD_MB.image} MB)`, ml: `ഫോട്ടോ (JPG/PNG, ${MAX_UPLOAD_MB.image} MB വരെ)` })}
+                  </span>
+                  <input
+                    key={isVideo ? 'video' : 'image'}
+                    name="file"
+                    type="file"
+                    accept={isVideo ? 'video/*' : 'image/*'}
+                    required={isVideo}
+                    className={`${field} mt-2 file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-bone`}
+                  />
                 </label>
 
                 <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
@@ -197,7 +218,7 @@ export default function Contribute() {
                 <div className="space-y-3 rounded-2xl bg-paper p-5 text-sm">
                   <label className="flex gap-3">
                     <input type="checkbox" required className="mt-1 accent-ink" />
-                    <span>{t({ en: 'I own this photo/story or have permission from its owner to share it. *', ml: 'ഈ ഫോട്ടോ/കഥ എന്റേതാണ്, അല്ലെങ്കിൽ ഉടമസ്ഥന്റെ അനുമതിയുണ്ട്. *' })}</span>
+                    <span>{t({ en: 'I own this photo/video/story or have permission from its owner to share it. *', ml: 'ഈ ഫോട്ടോ/വീഡിയോ/കഥ എന്റേതാണ്, അല്ലെങ്കിൽ ഉടമസ്ഥന്റെ അനുമതിയുണ്ട്. *' })}</span>
                   </label>
                   <label className="flex gap-3">
                     <input type="checkbox" required className="mt-1 accent-ink" />
@@ -216,7 +237,7 @@ export default function Contribute() {
                   disabled={!isBackendConnected || state === 'sending'}
                   className="label flex w-full items-center justify-between rounded-full bg-coal px-6 py-4 text-bone transition-colors hover:bg-coal-3 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {state === 'sending' ? t({ en: 'Sending…', ml: 'അയക്കുന്നു…' }) : t({ en: 'Send to the archive', ml: 'ആർക്കൈവിലേക്ക് അയക്കൂ' })}
+                  {state === 'sending' ? (isVideo ? t({ en: 'Uploading video — this can take a minute…', ml: 'വീഡിയോ അപ്‌ലോഡ് ചെയ്യുന്നു — ഒരു മിനിറ്റ് എടുത്തേക്കാം…' }) : t({ en: 'Sending…', ml: 'അയക്കുന്നു…' })) : t({ en: 'Send to the archive', ml: 'ആർക്കൈവിലേക്ക് അയക്കൂ' })}
                   <span className="text-lime">↗</span>
                 </button>
               </form>

@@ -69,7 +69,13 @@ The keys must be present **at build time** (Vite bakes them in). The `anon` key 
 - only admins can review submissions, publish to the gallery, and edit news, timeline and people;
 - people profiles cannot be published until consent is recorded.
 
-Admin dashboard tabs: **Submissions** (approve / reject / publish to gallery), **Gallery**, **News**, **Timeline**, **People**. Published items appear on the site next to the built-in content.
+Admin dashboard tabs: **Submissions** (watch uploaded videos, approve / reject, publish photos to the gallery and videos to the homepage reels), **Gallery**, **Videos**, **News**, **Timeline**, **People**. Published items appear on the site next to the built-in content.
+
+**Image editor:** every photo in the dashboard has an **Edit image** button — rotate, flip, crop (free or 1:1, 4:3, 3:2, 16:9, 3:4) and brightness / contrast / colour. Saving uploads a new JPEG (long edge up to 2400 px) to `photos/edited/`; the original file stays in storage.
+
+**Videos:** visitors can upload MP4 / MOV / WebM clips up to **50 MB** (the per-file limit on Supabase's free plan; raise it in `schema.sql` and the Supabase storage settings on a paid plan). When a video is published, a still frame is captured as its cover image. iPhone HEVC `.mov` files may not play in Chrome — use Safari or the Download button.
+
+Already ran an older `schema.sql`? Run the whole file again — it is safe to re-run and adds the `videos` bucket, the `video_items` table and the `media_type` column.
 
 ## Deploy
 `npm run build` produces a static `dist/` folder with a real HTML file per page (good for Google and WhatsApp/Facebook link previews).
