@@ -4,6 +4,8 @@ import { PHOTO_BUCKET, publicPhotoUrl, publicVideoUrl, supabase, VIDEO_BUCKET } 
 import { CATEGORIES } from '../data/photos';
 import { Container, Label } from '../components/ui';
 import { ImageEditor } from './ImageEditor';
+import { ContestAdmin } from './ContestAdmin';
+import { GoogleIcon } from '../components/GoogleIcon';
 
 /* ————————————————————————————————————————————————
    Admin dashboard (English only — for the site team)
@@ -164,7 +166,17 @@ function Login() {
       <input name="password" type="password" required placeholder="Password" className={input} autoComplete="current-password" />
       {msg && <p className="text-sm text-laterite">{msg}</p>}
       <button className={`${btn} w-full bg-coal py-3 text-bone`}>Sign in ↗</button>
-      <p className="text-xs text-ink-faint">Accounts are created in Supabase → Authentication, then added to the <code>admins</code> table.</p>
+      <button
+        type="button"
+        onClick={async () => {
+          const { error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/admin` } });
+          if (error) setMsg(error.message);
+        }}
+        className={`${btn} flex w-full items-center justify-center gap-2 border border-ink/20 bg-white py-3`}
+      >
+        <GoogleIcon /> Sign in with Google
+      </button>
+      <p className="text-xs text-ink-faint">Accounts are created in Supabase → Authentication (or by signing in with Google once), then added to the <code>admins</code> table.</p>
     </form>
   );
 }
@@ -520,8 +532,11 @@ export default function Admin() {
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    // A visitor who voted in the Christmas contest has an anonymous session on
+    // this browser: treat it as signed out so the admin can sign in here.
+    const keep = (s: Session | null) => (s?.user.is_anonymous ? null : s);
+    supabase.auth.getSession().then(({ data }) => setSession(keep(data.session)));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(keep(s)));
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -567,13 +582,15 @@ export default function Admin() {
           ) : (
             <>
               <nav className="no-scrollbar flex gap-2 overflow-x-auto border-b border-ink/15 pb-4">
-                {[{ id: 'submissions', title: 'Submissions' }, ...TABLES.map((x) => ({ id: x.table, title: x.title }))].map((x) => (
+                {[{ id: 'submissions', title: 'Submissions' }, { id: 'contest', title: 'Christmas contest' }, ...TABLES.map((x) => ({ id: x.table, title: x.title }))].map((x) => (
                   <button key={x.id} onClick={() => setTab(x.id)} className={`${btn} shrink-0 border ${tab === x.id ? 'border-ink bg-ink text-bone' : 'border-ink/20'}`}>
                     {x.title}
                   </button>
                 ))}
               </nav>
-              <div className="mt-8">{tab === 'submissions' ? <Submissions /> : <Editor cfg={TABLES.find((x) => x.table === tab)!} />}</div>
+              <div className="mt-8">
+                {tab === 'submissions' ? <Submissions /> : tab === 'contest' ? <ContestAdmin /> : <Editor cfg={TABLES.find((x) => x.table === tab)!} />}
+              </div>
             </>
           )}
         </div>

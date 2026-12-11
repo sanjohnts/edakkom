@@ -5,6 +5,7 @@ import { CONTACT, NAV, instagramUrl } from '../data/site';
 import { ArrowDot, Container, Pill } from './ui';
 import { AdArea } from './AdArea';
 import { Partners } from './Partners';
+import { GoogleLogin } from './GoogleLogin';
 
 const PRIMARY: { path: string; label: L }[] = [
   { path: '/history', label: { en: 'History', ml: 'ചരിത്രം' } },
@@ -88,6 +89,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
             </Pill>
           </span>
           <LangToggle light={light} />
+          <GoogleLogin light={light} />
           <button
             onClick={onMenu}
             aria-label="Open menu"

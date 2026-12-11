@@ -19,6 +19,7 @@ const pages = {
   Directory: () => import('./pages/Directory'),
   Contribute: () => import('./pages/Contribute'),
   About: () => import('./pages/About'),
+  ChristmasContest: () => import('./pages/ChristmasContest'),
   NotFound: () => import('./pages/NotFound'),
 };
 
@@ -45,6 +46,7 @@ const News = lazy(pages.News);
 const Directory = lazy(pages.Directory);
 const Contribute = lazy(pages.Contribute);
 const About = lazy(pages.About);
+const ChristmasContest = lazy(pages.ChristmasContest);
 const NotFound = lazy(pages.NotFound);
 const Admin = lazy(() => import('./admin/Admin'));
 
@@ -68,6 +70,7 @@ export default function App() {
           <Route path="/directory" element={<Directory />} />
           <Route path="/contribute" element={<Contribute />} />
           <Route path="/about" element={<About />} />
+          <Route path="/christmas-contest" element={<ChristmasContest />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

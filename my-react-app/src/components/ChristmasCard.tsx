@@ -430,9 +430,9 @@ export function ChristmasCard() {
               </Link>
             </div>
 
-            {/* Speech-bubble button */}
+            {/* Speech-bubble button: opens the Christmas contest entry form */}
             <Link
-              to="/contribute"
+              to="/christmas-contest#enter"
               className="xmas-bob relative z-20 mt-8 inline-flex items-center gap-2.5 rounded-full bg-white px-5 py-3 text-[0.95rem] font-medium shadow-[0_12px_30px_-12px_rgb(60_0_0/0.7)] lg:absolute lg:top-[62%] lg:left-[3%] lg:mt-0 xl:left-[7%]"
               style={{ color: RED }}
             >

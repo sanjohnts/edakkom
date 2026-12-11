@@ -75,7 +75,15 @@ Admin dashboard tabs: **Submissions** (watch uploaded videos, approve / reject, 
 
 **Videos:** visitors can upload MP4 / MOV / WebM clips up to **50 MB** (the per-file limit on Supabase's free plan; raise it in `schema.sql` and the Supabase storage settings on a paid plan). When a video is published, a still frame is captured as its cover image. iPhone HEVC `.mov` files may not play in Chrome — use Safari or the Download button.
 
-Already ran an older `schema.sql`? Run the whole file again — it is safe to re-run and adds the `videos` bucket, the `video_items` table and the `media_type` column.
+Already ran an older `schema.sql`? Run the whole file again — it is safe to re-run and adds the `videos` bucket, the `video_items` table, the `media_type` column and the Christmas contest tables.
+
+**Christmas contest** (`/christmas-contest`): visitors enter a Christmas tree or a pulkoodu with 1–3 photos and an optional video, and vote for People's choice (signed in with Google). In the dashboard's **Christmas contest** tab you approve entries (only approved ones are shown), score them, pick first and second prize in each category, and publish the results. The homepage's "Share Christmas photos" button opens the entry form.
+- Voting needs **Google sign-in**: one vote per Google account in each category.
+  1. In Google Cloud Console → APIs & Services → Credentials, create an **OAuth client ID** (Web application). Add `https://<your-project>.supabase.co/auth/v1/callback` as an authorised redirect URI.
+  2. In Supabase → **Authentication → Sign In / Providers → Google**, turn it on and paste the client ID and secret.
+  3. In Supabase → **Authentication → URL Configuration**, set the Site URL to `https://edakkom.com` and add `http://localhost:5173/**` and `https://edakkom.com/**` to the Redirect URLs.
+- Admins can sign in with Google too: sign in once at `/admin`, then add that user's id (Authentication → Users) to the `admins` table.
+- Deadlines are in the `contest_settings` table (`entries_close`, `votes_close`); the dates shown on the page are in `src/data/contest.ts`, together with the prizes. Keep both in step.
 
 ## Deploy
 `npm run build` produces a static `dist/` folder with a real HTML file per page (good for Google and WhatsApp/Facebook link previews).

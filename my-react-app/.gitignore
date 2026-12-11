@@ -5,3 +5,4 @@ dist
 photos-original
 *.tsbuildinfo
 dist-ssr
+*.zip

@@ -60,6 +60,10 @@
     "/about": {
       "title": "About edakkom.com | The Story of Our Land",
       "description": "About the edakkom.com project — a permanent digital memory of Edakkom, Kannur: our mission, sources, verification policy and contributors."
+    },
+    "/christmas-contest": {
+      "title": "Edakkom Christmas Contest | Best Christmas Tree & Best Pulkoodu",
+      "description": "Enter the Edakkom Christmas contest: send photos and a video of your Christmas tree or pulkoodu (crib) by 24 December, vote for your favourites and win a gift. Results on 27 December."
     }
   }
 }
