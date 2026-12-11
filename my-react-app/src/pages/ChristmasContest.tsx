@@ -3,17 +3,16 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useLocation } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { isBackendConnected, MAX_UPLOAD_MB, publicPhotoUrl, publicVideoUrl } from '../lib/supabase';
+import { apiFetch, isBackendConnected, MAX_UPLOAD_MB, publicPhotoUrl, publicVideoUrl, setToken, type AuthUser } from '../lib/api';
 import { CONTACT } from '../data/site';
 import { CONTEST, CONTEST_CATEGORIES, PRIZES, categoryLabel, type ContestCategory } from '../data/contest';
 import {
   DEFAULT_SETTINGS, castVote, checkFiles, loadMyVotes, loadPublicEntries, loadSettings, loadVoter, peoplesChoice, removeVote,
-  signInWithGoogle, signOutVoter, submitEntry, takePendingVote,
+  signOutVoter, submitEntry,
   type ContestSettings, type MyVotes, type PublicEntry, type Voter,
 } from '../lib/contest';
 import { Container, Pill } from '../components/ui';
 import { ContestArt, GiftBox } from '../components/ContestArt';
-import { GoogleIcon } from '../components/GoogleIcon';
 
 const RED = '#b3141e';
 const GOLD = '#e2a93a';
@@ -63,15 +62,7 @@ export default function ChristmasContest() {
   }, []);
 
   useEffect(() => {
-    (async () => {
-      // Back from Google after tapping Vote: cast that vote, then show the entries.
-      const pending = takePendingVote();
-      if (pending && (await loadVoter())) {
-        await castVote(pending).catch(() => {});
-        setTimeout(() => document.getElementById(`entry-${pending}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
-      }
-      await refresh();
-    })();
+    void refresh();
     setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(id);
@@ -257,13 +248,50 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
   const [open, setOpen] = useState<PublicEntry | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authErr, setAuthErr] = useState('');
+  const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
   const list = entries.filter((e) => e.category === cat);
+
+  async function submitAuth(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    setAuthBusy(true);
+    setAuthErr('');
+    try {
+      const d = new FormData(ev.currentTarget);
+      const email = String(d.get('email') ?? '').trim();
+      const password = String(d.get('password') ?? '');
+      const name = String(d.get('name') ?? '').trim();
+      const res = await apiFetch<{ token: string; user: AuthUser }>(
+        authMode === 'login' ? '/api/auth/login' : '/api/auth/signup',
+        { method: 'POST', body: JSON.stringify(authMode === 'login' ? { email, password } : { name, email, password }) },
+      );
+      setToken(res.token);
+      setAuthOpen(false);
+      if (pendingEntryId) {
+        await castVote(pendingEntryId);
+        setPendingEntryId(null);
+      }
+      await onChange();
+    } catch (x) {
+      setAuthErr(x instanceof Error ? x.message : String(x));
+    } finally {
+      setAuthBusy(false);
+    }
+  }
 
   async function vote(e: PublicEntry) {
     setBusy(e.id);
     setMsg('');
     try {
-      if (!voter) return await signInWithGoogle(e.id); // the page reloads after Google and casts this vote
+      if (!voter) {
+        setPendingEntryId(e.id);
+        setAuthOpen(true);
+        setBusy(null);
+        return;
+      }
       if (myVotes[e.category] === e.id) await removeVote(e.category);
       else await castVote(e.id);
       await onChange();
@@ -299,7 +327,7 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
             <h2 className="headline text-[clamp(2rem,4vw,3rem)]">{t({ en: 'Entries', ml: 'എൻട്രികൾ' })}</h2>
             <p className="mt-2 text-ink-soft">
               {votingOpen
-                ? t({ en: 'Sign in with Google to vote: one vote in each category. Tap your vote again to take it back.', ml: 'വോട്ട് ചെയ്യാൻ Google-ൽ സൈൻ ഇൻ ചെയ്യൂ: ഓരോ വിഭാഗത്തിലും ഒരു വോട്ട്. പിൻവലിക്കാൻ വീണ്ടും തൊടൂ.' })
+                ? t({ en: 'Sign in to vote: one vote in each category. Tap your vote again to take it back.', ml: 'വോട്ട് ചെയ്യാൻ സൈൻ ഇൻ ചെയ്യൂ: ഓരോ വിഭാഗത്തിലും ഒരു വോട്ട്. പിൻവലിക്കാൻ വീണ്ടും തൊടൂ.' })
                 : t({ en: 'Voting has closed.', ml: 'വോട്ടെടുപ്പ് അവസാനിച്ചു.' })}
             </p>
             {isBackendConnected && votingOpen && (
@@ -311,10 +339,36 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
                   </button>
                 </p>
               ) : (
-                <button type="button" onClick={() => signInWithGoogle().catch((x) => setMsg(x.message))} className="mt-3 inline-flex items-center gap-2 rounded-full border border-ink/20 bg-white px-4 py-2 text-sm font-medium hover:border-ink">
-                  <GoogleIcon /> {t({ en: 'Sign in with Google', ml: 'Google-ൽ സൈൻ ഇൻ ചെയ്യൂ' })}
+                <button type="button" onClick={() => setAuthOpen(true)} className="mt-3 inline-flex items-center gap-2 rounded-full border border-ink/20 bg-white px-4 py-2 text-sm font-medium hover:border-ink">
+                  {t({ en: 'Sign in to vote', ml: 'വോട്ട് ചെയ്യാൻ സൈൻ ഇൻ ചെയ്യൂ' })}
                 </button>
               )
+            )}
+            {authOpen && (
+              <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+                <div className="w-full max-w-md rounded-3xl bg-paper p-6 text-ink shadow-2xl">
+                  <div className="flex items-center justify-between">
+                    <h3 className="headline text-2xl">{authMode === 'login' ? t({ en: 'Sign in to vote', ml: 'സൈൻ ഇൻ ചെയ്യൂ' }) : t({ en: 'Create account', ml: 'അക്കൗണ്ട് തുടങ്ങൂ' })}</h3>
+                    <button type="button" onClick={() => setAuthOpen(false)} className="text-sm text-ink-soft hover:text-ink">✕</button>
+                  </div>
+                  <form onSubmit={submitAuth} className="mt-4 space-y-3">
+                    {authMode === 'signup' && (
+                      <input name="name" required placeholder={t({ en: 'Your name', ml: 'പേര്' })} className="w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink" />
+                    )}
+                    <input name="email" type="email" required placeholder="Email" className="w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink" />
+                    <input name="password" type="password" minLength={6} required placeholder="Password" className="w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink" />
+                    {authErr && <p className="text-sm text-laterite">{authErr}</p>}
+                    <div className="flex items-center justify-between pt-2">
+                      <button type="submit" disabled={authBusy} className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-bone disabled:opacity-50">
+                        {authBusy ? '…' : authMode === 'login' ? t({ en: 'Sign in', ml: 'സൈൻ ഇൻ' }) : t({ en: 'Sign up', ml: 'സൈൻ അപ്പ്' })}
+                      </button>
+                      <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthErr(''); }} className="text-xs underline text-ink-soft">
+                        {authMode === 'login' ? t({ en: 'New? Create account', ml: 'പുതിയ അക്കൗണ്ട്?' }) : t({ en: 'Already have an account?', ml: 'അക്കൗണ്ട് ഉണ്ടോ?' })}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
             )}
           </div>
           <div className="flex gap-2" role="group" aria-label={t({ en: 'Category', ml: 'വിഭാഗം' })}>
@@ -420,6 +474,7 @@ function EnterForm({ open }: { open: boolean }) {
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
+  const [fileError, setFileError] = useState('');
   const field = 'mt-2 w-full rounded-2xl border border-ink/15 bg-paper px-4 py-3 text-base outline-none transition-colors focus:border-ink';
 
   useEffect(() => {
@@ -529,13 +584,35 @@ function EnterForm({ open }: { open: boolean }) {
                   type="file"
                   accept="image/*"
                   multiple
-                  onChange={(ev) => setPhotos([...(ev.target.files ?? [])].slice(0, CONTEST.maxPhotos))}
+                  onChange={(ev) => {
+                    const picked = [...(ev.target.files ?? [])];
+                    setFileError('');
+                    setError('');
+                    if (picked.length > CONTEST.maxPhotos) {
+                      ev.target.value = '';
+                      setPhotos([]);
+                      setFileError(t(problems['too-many']));
+                      return;
+                    }
+                    const bad = picked.length > 0 ? checkFiles(picked, null) : null;
+                    if (bad) {
+                      ev.target.value = '';
+                      setPhotos([]);
+                      setFileError(t(problems[bad]));
+                      return;
+                    }
+                    setPhotos(picked);
+                  }}
                   className={`${field} file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-bone`}
                 />
               </label>
+              {fileError && <p className="rounded-2xl bg-laterite/10 px-4 py-2.5 text-sm text-laterite">{fileError}</p>}
               {previews.length > 0 && (
-                <div className="flex flex-wrap gap-3">
-                  {previews.map((u) => <img key={u} src={u} alt="" className="size-24 rounded-xl object-cover" />)}
+                <div className="space-y-2">
+                  <p className="text-xs text-ink-soft">{previews.length} / {CONTEST.maxPhotos} {t({ en: 'photos selected', ml: 'ഫോട്ടോകൾ തിരഞ്ഞെടുത്തു' })}</p>
+                  <div className="flex flex-wrap gap-3">
+                    {previews.map((u) => <img key={u} src={u} alt="" className="size-24 rounded-xl object-cover" />)}
+                  </div>
                 </div>
               )}
 
@@ -544,7 +621,18 @@ function EnterForm({ open }: { open: boolean }) {
                 <input
                   type="file"
                   accept="video/*"
-                  onChange={(ev) => setVideo(ev.target.files?.[0] ?? null)}
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0] ?? null;
+                    setFileError('');
+                    setError('');
+                    if (f && (!f.type.startsWith('video/') || f.size > MAX_UPLOAD_MB.video * 1024 * 1024)) {
+                      ev.target.value = '';
+                      setVideo(null);
+                      setFileError(t(problems['video-size']));
+                      return;
+                    }
+                    setVideo(f);
+                  }}
                   className={`${field} file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-bone`}
                 />
               </label>

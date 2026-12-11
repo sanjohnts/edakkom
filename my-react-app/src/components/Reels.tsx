@@ -3,7 +3,7 @@ import { useLang } from '../lib/i18n';
 import { CONTACT, instagramUrl } from '../data/site';
 import { REELS, type Reel, type VideoRow } from '../data/videos';
 import { useContent } from '../lib/useContent';
-import { publicPhotoUrl, publicVideoUrl } from '../lib/supabase';
+import { publicPhotoUrl, publicVideoUrl } from '../lib/api';
 
 function fromRow(r: VideoRow): Reel {
   const caption = r.caption_en || '';

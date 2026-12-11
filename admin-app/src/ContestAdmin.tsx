@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { db as supabase, photoUrl, videoUrl } from './db';
-import { CONTEST_CATEGORIES, categoryLabel, type ContestCategory } from '../data/contest';
-import { peoplesChoice, type ContestEntry, type ContestSettings } from '../lib/contest';
-import { GiftBox } from '../components/ContestArt';
+import { getContestSettings, listContestEntries, photoUrl, updateContestEntry, updateContestSettings, videoUrl } from './db';
+import { CONTEST_CATEGORIES, categoryLabel, peoplesChoice, type ContestCategory, type ContestEntry, type ContestSettings } from './constants';
+import { GiftBox } from './ContestArt';
 import { card, Chip, danger, Empty, light, Meta, pill, primary, quiet, SectionHead, Tab, timeAgo } from './ui';
-
-/* ————————————————————————————————————————————————
-   Christmas contest: review entries, score them, pick prizes, publish results.
-   ———————————————————————————————————————————————— */
 
 type Row = ContestEntry & { votes: number };
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
@@ -23,46 +18,39 @@ export function ContestAdmin() {
   const [big, setBig] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [e, v, s] = await Promise.all([
-      supabase!.from('contest_entries').select('*').order('created_at', { ascending: false }),
-      supabase!.from('contest_entries_public').select('id, votes'),
-      supabase!.from('contest_settings').select('entries_close, votes_close, results_published').eq('id', 1).maybeSingle(),
-    ]);
-    if (e.error) setErr(e.error.message);
-    const votes = new Map(((v.data ?? []) as { id: string; votes: number }[]).map((x) => [x.id, x.votes]));
-    setRows(((e.data ?? []) as ContestEntry[]).map((x) => ({ ...x, votes: votes.get(x.id) ?? 0 })));
-    setSettings((s.data as ContestSettings | null) ?? null);
+    try {
+      const [e, s] = await Promise.all([listContestEntries(), getContestSettings()]);
+      setRows((e as Row[]) ?? []);
+      setSettings((s as ContestSettings | null) ?? null);
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : String(x));
+    }
   }, []);
   useEffect(() => void load(), [load]);
 
-  async function run(fn: () => PromiseLike<{ error: { message: string } | null }>) {
+  async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setErr('');
-    const { error } = await fn();
-    if (error) setErr(error.message);
+    try {
+      await fn();
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : String(x));
+    }
     setBusy(false);
     await load();
   }
 
-  const update = (id: string, patch: Partial<ContestEntry>) => run(() => supabase!.from('contest_entries').update(patch).eq('id', id));
+  const update = (id: string, patch: Partial<ContestEntry>) => run(() => updateContestEntry(id, patch as Record<string, unknown>));
 
   async function setPrize(r: Row, prize: 1 | 2) {
-    setBusy(true);
-    setErr('');
-    // Only one first and one second prize per category: clear the current holder first.
-    const holder = rows.find((x) => x.category === r.category && x.prize === prize && x.id !== r.id);
-    if (holder) await supabase!.from('contest_entries').update({ prize: null }).eq('id', holder.id);
-    const { error } = await supabase!.from('contest_entries').update({ prize: r.prize === prize ? null : prize }).eq('id', r.id);
-    if (error) setErr(error.message);
-    setBusy(false);
-    await load();
+    await update(r.id, { prize: r.prize === prize ? null : prize });
   }
 
   function togglePublish() {
     if (!settings) return;
     const next = !settings.results_published;
     if (next && !window.confirm('Publish the results? Winners will show on the contest page straight away.')) return;
-    run(() => supabase!.from('contest_settings').update({ results_published: next }).eq('id', 1));
+    run(() => updateContestSettings({ results_published: next }));
   }
 
   const approved = rows.filter((r) => r.status === 'approved');
@@ -121,7 +109,7 @@ export function ContestAdmin() {
         </div>
         {settings && (
           <p className="mt-5 text-xs text-white/60">
-            Entries close {fmt(settings.entries_close)} · voting closes {fmt(settings.votes_close)}. Change these in Supabase → Table Editor → contest_settings.
+            Entries close {fmt(settings.entries_close)} · voting closes {fmt(settings.votes_close)}.
           </p>
         )}
       </section>

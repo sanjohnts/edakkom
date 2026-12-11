@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { isBackendConnected, MAX_UPLOAD_MB, PHOTO_BUCKET, supabase, VIDEO_BUCKET } from '../lib/supabase';
+import { apiFetch, isBackendConnected, MAX_UPLOAD_MB, uploadToCloudinary } from '../lib/api';
 import { CONTACT } from '../data/site';
 import { Container, Label, Pill, Reveal } from '../components/ui';
 import { PageHero } from '../components/sections';
@@ -36,12 +36,13 @@ export default function Contribute() {
     const form = e.currentTarget;
     const data = new FormData(form);
     if (data.get('website')) return; // spam honeypot
-    if (!supabase) return;
+    if (!isBackendConnected) return;
     setState('sending');
     setError('');
     try {
       const file = data.get('file') as File | null;
       let storage_path: string | null = null;
+      let public_id: string | null = null;
       let media_type: 'image' | 'video' | null = null;
       if (file && file.size > 0) {
         media_type = file.type.startsWith('video/') ? 'video' : 'image';
@@ -52,26 +53,27 @@ export default function Contribute() {
               ? t({ en: `Video is larger than ${max} MB. Please send a shorter clip.`, ml: `വീഡിയോ ${max} MB-യിൽ കൂടുതലാണ്. ചെറിയ ക്ലിപ്പ് അയക്കൂ.` })
               : t({ en: `Photo is larger than ${max} MB.`, ml: `ഫോട്ടോ ${max} MB-യിൽ കൂടുതലാണ്.` }),
           );
-        const ext = file.name.split('.').pop()?.toLowerCase() || (media_type === 'video' ? 'mp4' : 'jpg');
-        storage_path = `submissions/${crypto.randomUUID()}.${ext}`;
-        const bucket = media_type === 'video' ? VIDEO_BUCKET : PHOTO_BUCKET;
-        const up = await supabase.storage.from(bucket).upload(storage_path, file, { contentType: file.type });
-        if (up.error) throw up.error;
+        const up = await uploadToCloudinary(file, 'edakkom/submissions');
+        storage_path = up.url;
+        public_id = up.publicId;
       }
-      const ins = await supabase.from('submissions').insert({
-        type,
-        name: String(data.get('name') || ''),
-        contact: String(data.get('contact') || ''),
-        title: String(data.get('title') || ''),
-        description: String(data.get('description') || ''),
-        year: String(data.get('year') || ''),
-        location: String(data.get('location') || ''),
-        credit_name: data.get('credit') === 'on',
-        storage_path,
-        media_type,
-        language: lang,
+      await apiFetch('/api/submissions', {
+        method: 'POST',
+        body: JSON.stringify({
+          type,
+          name: String(data.get('name') || ''),
+          contact: String(data.get('contact') || ''),
+          title: String(data.get('title') || ''),
+          description: String(data.get('description') || ''),
+          year: String(data.get('year') || ''),
+          location: String(data.get('location') || ''),
+          credit_name: data.get('credit') === 'on',
+          storage_path,
+          public_id,
+          media_type,
+          language: lang,
+        }),
       });
-      if (ins.error) throw ins.error;
       form.reset();
       setState('done');
     } catch (err) {

@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { PHOTO_BUCKET, VIDEO_BUCKET } from '../lib/supabase';
-import { db as supabase, hasRealDb, isSample, photoUrl, videoUrl } from './db';
-import { CATEGORIES } from '../data/photos';
+import { apiFetch, clearToken, getToken, setToken, SITE_URL, type AuthUser } from './api';
+import {
+  deleteTable,
+  hasRealDb,
+  insertTable,
+  listSubmissions,
+  listTable,
+  photoUrl,
+  updateSubmission,
+  updateTable,
+  uploadAdminMedia,
+  videoUrl,
+} from './db';
+import { CATEGORIES } from './constants';
 import { ImageEditor } from './ImageEditor';
 import { ContestAdmin } from './ContestAdmin';
 import { card, Chip, danger, Empty, field, light, Meta, primary, quiet, SectionHead, Tab, timeAgo } from './ui';
-
-/* ————————————————————————————————————————————————
-   Admin dashboard (English only — for the site team)
-   Requires Supabase: see supabase/schema.sql and README.
-   ———————————————————————————————————————————————— */
 
 type Field = {
   key: string;
@@ -17,7 +23,7 @@ type Field = {
   type?: 'text' | 'textarea' | 'date' | 'number' | 'select' | 'image' | 'video' | 'checkbox';
   options?: { value: string; label: string }[];
   required?: boolean;
-  list?: boolean; // show in table
+  list?: boolean;
 };
 
 type TableConfig = { table: string; title: string; fields: Field[]; order: string; ascending?: boolean };
@@ -105,20 +111,6 @@ const TABLES: TableConfig[] = [
   },
 ];
 
-
-async function uploadFile(file: Blob, folder: string, bucket = PHOTO_BUCKET, ext = 'jpg') {
-  if (!supabase) throw new Error('Not connected');
-  if (file instanceof File) ext = file.name.split('.').pop()?.toLowerCase() || ext;
-  const path = `${folder}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type });
-  if (error) throw error;
-  return path;
-}
-
-/** Saves an image from the editor as a new file; the original is kept. */
-const uploadEdited = (blob: Blob) => uploadFile(blob, 'edited', PHOTO_BUCKET, 'jpg');
-
-/** Grabs a still frame (about 1 s in) from a video to use as its cover image. */
 async function capturePoster(src: string): Promise<Blob | null> {
   const v = document.createElement('video');
   v.crossOrigin = 'anonymous';
@@ -147,14 +139,61 @@ async function capturePoster(src: string): Promise<Blob | null> {
   return blob;
 }
 
+/* ——— Email & Password Auth (Login only) ——— */
+function AuthCard({ onAuth }: { onAuth: (u: AuthUser) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    try {
+      const d = new FormData(e.currentTarget);
+      const email = String(d.get('email') ?? '').trim();
+      const password = String(d.get('password') ?? '');
+      const res = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      setToken(res.token);
+      onAuth(res.user);
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : String(x));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={`${card} mx-auto max-w-md p-8`}>
+      <h2 className="headline text-3xl text-ivory">Admin sign in</h2>
+      <p className="mt-2 text-sm text-ivory/55">Sign in with your email and password to manage Edakkom.</p>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <label className="block">
+          <span className="text-xs text-ivory/55">Email *</span>
+          <input name="email" type="email" required className={`${field} mt-1.5`} placeholder="you@example.com" />
+        </label>
+        <label className="block">
+          <span className="text-xs text-ivory/55">Password *</span>
+          <input name="password" type="password" minLength={6} required className={`${field} mt-1.5`} placeholder="Password" />
+        </label>
+        {err && <p className="rounded-2xl bg-[#f3a28c]/10 p-3 text-sm text-[#f3a28c]">{err}</p>}
+        <div className="pt-2">
+          <button disabled={busy} className={light}>{busy ? 'Please wait…' : 'Sign in'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 /* ——— Submissions review ——— */
 type Submission = {
   id: string; created_at: string; type: string; name: string; contact: string; title: string; description: string;
-  year: string; location: string; credit_name: boolean; storage_path: string | null; media_type: 'image' | 'video' | null;
-  status: string; admin_note: string | null;
+  year: string; location: string; credit_name: boolean; storage_path: string | null; public_id?: string | null;
+  media_type: 'image' | 'video' | null; status: string; admin_note: string | null;
 };
 
-/** Older rows have no media_type; guess from the file extension. */
 const isVideoRow = (r: Submission) =>
   r.media_type === 'video' || (!r.media_type && /\.(mp4|mov|webm|m4v|3gp)$/i.test(r.storage_path ?? ''));
 
@@ -166,7 +205,7 @@ function Submissions() {
   const [editingImage, setEditingImage] = useState<Submission | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase!.from('submissions').select('*').order('created_at', { ascending: false });
+    const data = await listSubmissions();
     setRows((data as Submission[]) ?? []);
   }, []);
 
@@ -175,9 +214,8 @@ function Submissions() {
   const count = (s: string) => ofMedia.filter((r) => s === 'all' || r.status === s).length;
 
   async function saveEditedImage(r: Submission, blob: Blob) {
-    const path = await uploadEdited(blob);
-    const { error } = await supabase!.from('submissions').update({ storage_path: path, media_type: 'image' }).eq('id', r.id);
-    if (error) throw error;
+    const up = await uploadAdminMedia(blob, 'edakkom/edited');
+    await updateSubmission(r.id, { storage_path: up.url, public_id: up.publicId, media_type: 'image' });
     setEditingImage(null);
     load();
   }
@@ -187,11 +225,13 @@ function Submissions() {
     setBusy(true);
     try {
       const poster = await capturePoster(videoUrl(r.storage_path));
-      const poster_path = poster ? await uploadFile(poster, 'posters') : null;
+      const posterUp = poster ? await uploadAdminMedia(poster, 'edakkom/posters') : null;
       const caption = [r.location, r.year].filter(Boolean).join(' · ') || null;
-      const { error } = await supabase!.from('video_items').insert({
+      await insertTable('video_items', {
         storage_path: r.storage_path,
-        poster_path,
+        public_id: r.public_id ?? null,
+        poster_path: posterUp?.url ?? null,
+        poster_public_id: posterUp?.publicId ?? null,
         title_en: r.title,
         title_ml: r.title,
         caption_en: caption,
@@ -200,8 +240,7 @@ function Submissions() {
         published: true,
         submission_id: r.id,
       });
-      if (error) throw error;
-      await supabase!.from('submissions').update({ status: 'approved' }).eq('id', r.id);
+      await updateSubmission(r.id, { status: 'approved' });
     } catch (x) {
       alert(x instanceof Error ? x.message : String(x));
     }
@@ -212,7 +251,7 @@ function Submissions() {
 
   async function setRowStatus(id: string, s: string) {
     setBusy(true);
-    await supabase!.from('submissions').update({ status: s }).eq('id', id);
+    await updateSubmission(id, { status: s });
     setBusy(false);
     load();
   }
@@ -222,23 +261,27 @@ function Submissions() {
     const category = window.prompt('Gallery category (historical, village, education, religious, festivals, people, development, nature):', 'historical');
     if (!category) return;
     setBusy(true);
-    const era = /^\d{4}/.test(r.year) && Number(r.year.slice(0, 4)) >= 2005 ? 'new' : 'old';
-    const { error } = await supabase!.from('gallery_items').insert({
-      storage_path: r.storage_path,
-      title_en: r.title,
-      title_ml: r.title,
-      caption_en: r.description,
-      caption_ml: r.description,
-      category,
-      era,
-      year: r.year,
-      credit: r.credit_name ? r.name : null,
-      published: true,
-      submission_id: r.id,
-    });
-    if (!error) await supabase!.from('submissions').update({ status: 'approved' }).eq('id', r.id);
+    try {
+      const era = /^\d{4}/.test(r.year) && Number(r.year.slice(0, 4)) >= 2005 ? 'new' : 'old';
+      await insertTable('gallery_items', {
+        storage_path: r.storage_path,
+        public_id: r.public_id ?? null,
+        title_en: r.title,
+        title_ml: r.title,
+        caption_en: r.description,
+        caption_ml: r.description,
+        category,
+        era,
+        year: r.year,
+        credit: r.credit_name ? r.name : null,
+        published: true,
+        submission_id: r.id,
+      });
+      await updateSubmission(r.id, { status: 'approved' });
+    } catch (x) {
+      alert(x instanceof Error ? x.message : String(x));
+    }
     setBusy(false);
-    if (error) alert(error.message);
     load();
   }
 
@@ -274,7 +317,7 @@ function Submissions() {
         {shown.map((r) => {
           const video = Boolean(r.storage_path) && isVideoRow(r);
           return (
-            <article key={r.id} className={`${card} grid gap-6 p-5 md:p-6 ${video ? 'md:grid-cols-[240px_1fr]' : 'md:grid-cols-[240px_1fr]'}`}>
+            <article key={r.id} className={`${card} grid gap-6 p-5 md:grid-cols-[240px_1fr] md:p-6`}>
               <div className="overflow-hidden rounded-2xl bg-coal">
                 {!r.storage_path ? (
                   <div className="flex aspect-[4/5] flex-col items-center justify-center gap-2 p-6 text-center text-ivory/40">
@@ -338,31 +381,29 @@ function Submissions() {
 }
 
 /* ——— Generic table editor ——— */
-type AnyRow = Record<string, unknown> & { id?: string };
+type AnyRow = Record<string, unknown> & { id?: string; public_id?: string | null };
 
 function Editor({ cfg }: { cfg: TableConfig }) {
   const [rows, setRows] = useState<AnyRow[]>([]);
   const [editing, setEditing] = useState<AnyRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
-  // An image being edited: either inside the open form, or straight from a table row.
   const [imageEdit, setImageEdit] = useState<{ key: string; path: string; row?: AnyRow } | null>(null);
 
   async function saveEditedImage(blob: Blob) {
     if (!imageEdit) return;
-    const path = await uploadEdited(blob);
+    const up = await uploadAdminMedia(blob, 'edakkom/edited');
     if (imageEdit.row?.id) {
-      const { error } = await supabase!.from(cfg.table).update({ [imageEdit.key]: path }).eq('id', imageEdit.row.id);
-      if (error) throw error;
+      await updateTable(cfg.table, imageEdit.row.id, { [imageEdit.key]: up.url, public_id: up.publicId });
       load();
     } else {
-      setEditing((e) => (e ? { ...e, [imageEdit.key]: path } : e));
+      setEditing((e) => (e ? { ...e, [imageEdit.key]: up.url, public_id: up.publicId } : e));
     }
     setImageEdit(null);
   }
 
   const load = useCallback(async () => {
-    const { data } = await supabase!.from(cfg.table).select('*').order(cfg.order, { ascending: cfg.ascending ?? false });
+    const data = await listTable(cfg.table, cfg.order, cfg.ascending ?? false);
     setRows((data as AnyRow[]) ?? []);
   }, [cfg]);
   useEffect(() => {
@@ -380,16 +421,22 @@ function Editor({ cfg }: { cfg: TableConfig }) {
       for (const f of cfg.fields) {
         if (f.type === 'image' || f.type === 'video') {
           const file = d.get(f.key) as File | null;
-          if (file && file.size > 0) row[f.key] = await uploadFile(file, cfg.table, f.type === 'video' ? VIDEO_BUCKET : PHOTO_BUCKET);
-          else if (editing?.[f.key]) row[f.key] = editing[f.key];
-          else if (f.required) throw new Error(`${f.label} is required`);
+          if (file && file.size > 0) {
+            const up = await uploadAdminMedia(file, `edakkom/${cfg.table}`);
+            row[f.key] = up.url;
+            if (f.key === 'poster_path') row.poster_public_id = up.publicId;
+            else row.public_id = up.publicId;
+          } else if (editing?.[f.key]) {
+            row[f.key] = editing[f.key];
+          } else if (f.required) {
+            throw new Error(`${f.label} is required`);
+          }
         } else if (f.type === 'checkbox') row[f.key] = d.get(f.key) === 'on';
         else if (f.type === 'number') row[f.key] = Number(d.get(f.key));
         else row[f.key] = String(d.get(f.key) ?? '') || null;
       }
-      const q = editing?.id ? supabase!.from(cfg.table).update(row).eq('id', editing.id) : supabase!.from(cfg.table).insert(row);
-      const { error } = await q;
-      if (error) throw error;
+      if (editing?.id) await updateTable(cfg.table, editing.id, row);
+      else await insertTable(cfg.table, row);
       setEditing(null);
       load();
     } catch (x) {
@@ -401,7 +448,7 @@ function Editor({ cfg }: { cfg: TableConfig }) {
 
   async function remove(r: AnyRow) {
     if (!r.id || !window.confirm('Delete this item permanently? This cannot be undone.')) return;
-    await supabase!.from(cfg.table).delete().eq('id', r.id);
+    await deleteTable(cfg.table, r.id, r.public_id, cfg.table === 'video_items' ? 'video' : 'image');
     load();
   }
 
@@ -523,56 +570,72 @@ const SECTIONS = [{ id: 'submissions', title: 'Submissions' }, { id: 'contest', 
 
 export default function Admin() {
   const [tab, setTab] = useState(() => (typeof window !== 'undefined' && SECTIONS.some((s) => `#${s.id}` === window.location.hash) ? window.location.hash.slice(1) : 'submissions'));
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checking, setChecking] = useState(() => hasRealDb && Boolean(getToken()));
 
   useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
-    document.title = 'Admin · edakkom.com';
-    return () => meta.remove();
+    if (!hasRealDb || !getToken()) return;
+    apiFetch<{ user: AuthUser }>('/api/auth/me')
+      .then((r) => setUser(r.user))
+      .catch(() => clearToken())
+      .finally(() => setChecking(false));
   }, []);
 
   function open(id: string) {
     setTab(id);
-    history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${id}`);
+    history.replaceState(null, '', `${window.location.pathname}#${id}`);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
+
+  function signOut() {
+    clearToken();
+    setUser(null);
+  }
+
+  const ready = hasRealDb && user?.role === 'admin';
 
   return (
     <div className="min-h-screen bg-coal text-ivory">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-coal/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">
-          <a href="/" className="flex items-baseline gap-2">
+          <a href={SITE_URL} className="flex items-baseline gap-2">
             <span className="headline text-2xl">Edakkom</span>
             <span className="rounded-full bg-lime/15 px-2 py-0.5 text-xs text-lime">admin</span>
           </a>
-          <span className="ml-auto hidden text-xs text-ivory/45 sm:block">On this computer only · no login</span>
-          <a href="/" target="_blank" rel="noreferrer" className={quiet}>View site ↗</a>
+          <div className="ml-auto flex items-center gap-3">
+            {user && (
+              <>
+                <span className="hidden text-xs text-ivory/50 sm:inline">{user.email}</span>
+                <button type="button" onClick={signOut} className={quiet}>Sign out</button>
+              </>
+            )}
+            <a href={SITE_URL} target="_blank" rel="noreferrer" className={quiet}>View site ↗</a>
+          </div>
         </div>
-        {supabase && (
-          <nav aria-label="Admin sections" className="no-scrollbar mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 pb-3">
+        {ready && (
+          <nav aria-label="Admin sections" className="no-scrollbar mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 pt-2 pb-3.5">
             {SECTIONS.map((s) => (
               <Tab key={s.id} on={tab === s.id} onClick={() => open(s.id)}>{s.title}</Tab>
             ))}
           </nav>
         )}
       </header>
-      {isSample && (
-        <p className="bg-forest px-5 py-2 text-center text-sm text-lime">
-          Sample data: try anything, nothing is saved.{' '}
-          {hasRealDb ? <a href="/admin" className="underline">Open the real dashboard</a> : 'Add your Supabase keys to see real entries.'}
-        </p>
-      )}
 
       <div className="mx-auto max-w-6xl px-5 pt-10 pb-24">
-        {!supabase ? (
+        {!hasRealDb ? (
           <div className={`${card} mx-auto max-w-2xl p-8 leading-relaxed`}>
-            <p className="headline text-3xl">Connect your database</p>
-            <p className="mt-3 text-ivory/70">The admin page runs only on this computer and needs no login. Put these three lines in the <code className="text-lime">.env</code> file of this project, then restart <code className="text-lime">npm run dev</code>:</p>
-            <pre className="mt-4 overflow-x-auto rounded-2xl bg-coal p-4 text-sm text-lime ring-1 ring-white/10">VITE_SUPABASE_URL=…{'\n'}VITE_SUPABASE_ANON_KEY=…{'\n'}SUPABASE_SERVICE_ROLE_KEY=…</pre>
-            <p className="mt-3 text-sm text-ivory/50">Supabase → Project Settings → API keys. The service_role key can change anything in the database: keep it only in <code>.env</code> on your computer, never in Vercel or GitHub.</p>
-            <a href="/admin?sample" className={`${light} mt-6`}>See it with sample data →</a>
+            <p className="headline text-3xl">Connect your backend</p>
+            <p className="mt-3 text-ivory/70">Set <code className="text-lime">VITE_API_URL</code> in <code className="text-lime">admin-app/.env</code> (for example <code className="text-lime">http://localhost:5000</code>), start the backend server, and restart <code className="text-lime">npm run dev</code>.</p>
+          </div>
+        ) : checking ? (
+          <p className="text-ivory/55">Checking session…</p>
+        ) : !user ? (
+          <AuthCard onAuth={setUser} />
+        ) : user.role !== 'admin' ? (
+          <div className={`${card} mx-auto max-w-md p-8`}>
+            <p className="headline text-2xl text-ivory">Admin access required</p>
+            <p className="mt-2 text-sm text-ivory/65">Signed in as {user.email}, which has a standard voter role. Update <code className="text-lime">role: "admin"</code> in MongoDB or sign in with an admin account.</p>
+            <button type="button" onClick={signOut} className={`${quiet} mt-5`}>Sign out</button>
           </div>
         ) : tab === 'submissions' ? (
           <Submissions />

@@ -1,7 +1,7 @@
 import { useLang } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
 import { useContent } from '../lib/useContent';
-import { publicPhotoUrl } from '../lib/supabase';
+import { publicPhotoUrl } from '../lib/api';
 import { NEWS, type NewsPost } from '../data/culture';
 import { Container, Photo, Pill, Reveal } from '../components/ui';
 import { PageHero } from '../components/sections';

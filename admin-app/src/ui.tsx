@@ -1,10 +1,5 @@
 import type { ReactNode } from 'react';
 
-/* ————————————————————————————————————————————————
-   Dark admin look (same as the demo): olive-black page, ivory text,
-   rounded cards, pill buttons and status chips.
-   ———————————————————————————————————————————————— */
-
 export const pill = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 export const pillOn = `${pill} bg-ivory text-coal`;
 export const pillOff = `${pill} text-ivory/75 ring-1 ring-white/15 hover:text-ivory hover:ring-white/40`;
@@ -15,7 +10,6 @@ export const danger = `${pill} text-[#f3a28c] ring-1 ring-[#f3a28c]/40 hover:bg-
 export const card = 'rounded-3xl bg-coal-2 ring-1 ring-white/10';
 export const field = 'w-full rounded-2xl border border-white/15 bg-coal px-3.5 py-2.5 text-sm text-ivory outline-none placeholder:text-ivory/30 focus:border-lime/60';
 
-/** A filter pill with an optional count. */
 export function Tab({ on, onClick, children, n }: { on: boolean; onClick: () => void; children: ReactNode; n?: number }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} className={on ? pillOn : pillOff}>
@@ -35,7 +29,6 @@ export function Chip({ kind, children }: { kind: string; children?: ReactNode })
   return <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${CHIP[kind] ?? 'bg-white/10 text-ivory/70'}`}>{children ?? kind}</span>;
 }
 
-/** Big serif section title with numbers on the right. */
 export function SectionHead({ title, stats, children }: { title: string; stats: [string, number][]; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-6">
@@ -55,7 +48,6 @@ export function SectionHead({ title, stats, children }: { title: string; stats: 
   );
 }
 
-/** A small label above a value, as in "Sent by / Anu Joseph". */
 export function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>

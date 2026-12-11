@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bone: #efedd8;
+  --color-bone-2: #e3e0c6;
+  --color-paper: #f6f4e5;
+  --color-coal: #181a10;
+  --color-coal-2: #22251a;
+  --color-coal-3: #30342a;
+  --color-ink: #1b1d13;
+  --color-ink-soft: #505343;
+  --color-ink-faint: #85877a;
+  --color-lime: #dfe2bd;
+  --color-lime-2: #cfd3a6;
+  --color-lime-ink: #5a6530;
+  --color-forest: #3c4a24;
+  --color-laterite: #a5482f;
+  --color-ivory: #f4f0de;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+}
+
+body {
+  background: var(--color-coal);
+  color: var(--color-ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.headline {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.024em;
+  line-height: 1.03;
+}
+
+.xmas-red {
+  background:
+    radial-gradient(ellipse 42% 55% at 50% 64%, rgb(255 130 110 / 0.32), transparent 70%),
+    linear-gradient(180deg, #d42a31 0%, #c11d26 55%, #a8131c 100%);
+}
+
+.xmas-script {
+  font-family: "Yellowtail", "Playfair Display", cursive;
+  text-shadow: 0 6px 24px rgb(90 0 10 / 0.35);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLang } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
 import { useContent } from '../lib/useContent';
-import { publicPhotoUrl } from '../lib/supabase';
+import { publicPhotoUrl } from '../lib/api';
 import { CATEGORIES, PHOTOS, type Category, type Photo as PhotoT } from '../data/photos';
 import { Container, Photo, Reveal, StatusBadge } from '../components/ui';
 import { Lightbox, LimeCta, PageHero } from '../components/sections';

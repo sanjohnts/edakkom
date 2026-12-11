@@ -1,7 +1,6 @@
 import { CONTEST, type ContestCategory } from '../data/contest';
-import { MAX_UPLOAD_MB, PHOTO_BUCKET, supabase, VIDEO_BUCKET } from './supabase';
+import { apiFetch, clearToken, getToken, isBackendConnected, MAX_UPLOAD_MB, uploadToCloudinary, type AuthUser } from './api';
 
-/** An approved entry as visitors see it (the contest_entries_public view). */
 export type PublicEntry = {
   id: string;
   created_at: string;
@@ -16,7 +15,6 @@ export type PublicEntry = {
   prize: 1 | 2 | null;
 };
 
-/** A full entry as judges see it (the contest_entries table). */
 export type ContestEntry = Omit<PublicEntry, 'votes' | 'prize'> & {
   phone: string;
   status: 'pending' | 'approved' | 'rejected';
@@ -35,19 +33,19 @@ export const DEFAULT_SETTINGS: ContestSettings = {
 export type MyVotes = Partial<Record<ContestCategory, string>>;
 
 export async function loadSettings(): Promise<ContestSettings> {
-  if (!supabase) return DEFAULT_SETTINGS;
-  const { data } = await supabase.from('contest_settings').select('entries_close, votes_close, results_published').eq('id', 1).maybeSingle();
-  return (data as ContestSettings | null) ?? DEFAULT_SETTINGS;
+  if (!isBackendConnected) return DEFAULT_SETTINGS;
+  try {
+    return await apiFetch<ContestSettings>('/api/contest/settings');
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
 }
 
 export async function loadPublicEntries(): Promise<PublicEntry[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase.from('contest_entries_public').select('*').order('votes', { ascending: false });
-  if (error) throw error;
-  return (data as PublicEntry[]) ?? [];
+  if (!isBackendConnected) return [];
+  return apiFetch<PublicEntry[]>('/api/contest/entries');
 }
 
-/** The entry with the most votes in a category (ties go to the earlier entry). */
 export function peoplesChoice<T extends { category: ContestCategory; votes: number; created_at: string }>(list: T[], cat: ContestCategory) {
   return list
     .filter((e) => e.category === cat && e.votes > 0)
@@ -55,70 +53,42 @@ export function peoplesChoice<T extends { category: ContestCategory; votes: numb
 }
 
 /* ——— Voting ——— */
-
-/** The Google account a visitor votes with; anonymous sessions do not count. */
 export type Voter = { email: string; name: string };
 
 export async function loadVoter(): Promise<Voter | null> {
-  if (!supabase) return null;
-  const { data } = await supabase.auth.getSession();
-  const u = data.session?.user;
-  if (!u || u.is_anonymous) return null;
-  const m = u.user_metadata ?? {};
-  return { email: u.email ?? '', name: (m.full_name as string) || (m.name as string) || u.email || '' };
+  if (!isBackendConnected || !getToken()) return null;
+  try {
+    const { user } = await apiFetch<{ user: AuthUser }>('/api/auth/me');
+    return { email: user.email, name: user.name };
+  } catch {
+    return null;
+  }
 }
 
-/** The visitor's votes, if they are signed in with Google. */
 export async function loadMyVotes(): Promise<MyVotes> {
-  if (!supabase) return {};
-  const { data: s } = await supabase.auth.getSession();
-  if (!s.session || s.session.user.is_anonymous) return {};
-  const { data } = await supabase.from('contest_votes').select('category, entry_id').eq('voter', s.session.user.id);
-  const out: MyVotes = {};
-  for (const r of (data ?? []) as { category: ContestCategory; entry_id: string }[]) out[r.category] = r.entry_id;
-  return out;
-}
-
-/** The entry a visitor tapped Vote on before going to Google; cast once they are back. */
-const PENDING_VOTE = 'contest-pending-vote';
-export const takePendingVote = () => {
-  const id = sessionStorage.getItem(PENDING_VOTE);
-  sessionStorage.removeItem(PENDING_VOTE);
-  return id;
-};
-
-/** Sends the visitor to Google and back to the entries; `entryId` is voted for on return. */
-export async function signInWithGoogle(entryId?: string) {
-  if (!supabase) throw new Error('Not connected');
-  if (entryId) sessionStorage.setItem(PENDING_VOTE, entryId);
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: `${window.location.origin}/christmas-contest` },
-  });
-  if (error) {
-    sessionStorage.removeItem(PENDING_VOTE);
-    throw new Error('Google sign-in is not switched on yet. Please try again later.');
+  if (!isBackendConnected || !getToken()) return {};
+  try {
+    return await apiFetch<MyVotes>('/api/contest/my-votes');
+  } catch {
+    return {};
   }
 }
 
 export async function signOutVoter() {
-  await supabase?.auth.signOut();
+  clearToken();
 }
 
 export async function castVote(entryId: string) {
-  if (!supabase) throw new Error('Not connected');
-  const { error } = await supabase.rpc('contest_vote', { entry: entryId });
-  if (error) throw error;
+  if (!isBackendConnected) throw new Error('Not connected');
+  await apiFetch('/api/contest/vote', { method: 'POST', body: JSON.stringify({ entryId }) });
 }
 
 export async function removeVote(cat: ContestCategory) {
-  if (!supabase) throw new Error('Not connected');
-  const { error } = await supabase.rpc('contest_unvote', { cat });
-  if (error) throw error;
+  if (!isBackendConnected) throw new Error('Not connected');
+  await apiFetch(`/api/contest/vote/${cat}`, { method: 'DELETE' });
 }
 
 /* ——— Entering ——— */
-
 export type NewEntry = {
   category: ContestCategory;
   title: string;
@@ -133,7 +103,6 @@ export type NewEntry = {
 
 const MB = 1024 * 1024;
 
-/** Checks sizes before anything is uploaded; returns a problem in English, or null. */
 export function checkFiles(photos: File[], video: File | null) {
   if (!photos.length) return 'no-photo';
   if (photos.length > CONTEST.maxPhotos) return 'too-many';
@@ -142,35 +111,35 @@ export function checkFiles(photos: File[], video: File | null) {
   return null;
 }
 
-async function upload(file: File, bucket: string) {
-  const ext = file.name.split('.').pop()?.toLowerCase() || (bucket === VIDEO_BUCKET ? 'mp4' : 'jpg');
-  const path = `submissions/contest/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase!.storage.from(bucket).upload(path, file, { contentType: file.type });
-  if (error) throw error;
-  return path;
-}
-
 export async function submitEntry(e: NewEntry, onStep?: (done: number, total: number) => void) {
-  if (!supabase) throw new Error('Not connected');
+  if (!isBackendConnected) throw new Error('Not connected');
   const total = e.photos.length + (e.video ? 1 : 0);
   let done = 0;
   const photo_paths: string[] = [];
+  const photo_public_ids: string[] = [];
   for (const f of e.photos) {
-    photo_paths.push(await upload(f, PHOTO_BUCKET));
+    const up = await uploadToCloudinary(f, 'edakkom/contest');
+    photo_paths.push(up.url);
+    photo_public_ids.push(up.publicId);
     onStep?.(++done, total);
   }
-  const video_path = e.video ? await upload(e.video, VIDEO_BUCKET) : null;
+  const videoUp = e.video ? await uploadToCloudinary(e.video, 'edakkom/contest') : null;
   if (e.video) onStep?.(++done, total);
-  const { error } = await supabase.from('contest_entries').insert({
-    category: e.category,
-    title: e.title,
-    description: e.description || null,
-    name: e.name,
-    phone: e.phone,
-    place: e.place,
-    photo_paths,
-    video_path,
-    language: e.language,
+
+  await apiFetch('/api/contest/entries', {
+    method: 'POST',
+    body: JSON.stringify({
+      category: e.category,
+      title: e.title,
+      description: e.description || null,
+      name: e.name,
+      phone: e.phone,
+      place: e.place,
+      photo_paths,
+      photo_public_ids,
+      video_path: videoUp?.url ?? null,
+      video_public_id: videoUp?.publicId ?? null,
+      language: e.language,
+    }),
   });
-  if (error) throw error;
 }
