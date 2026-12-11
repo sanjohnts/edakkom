@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { PHOTO_BUCKET, publicPhotoUrl, publicVideoUrl, supabase, VIDEO_BUCKET } from '../lib/supabase';
+import { PHOTO_BUCKET, VIDEO_BUCKET } from '../lib/supabase';
+import { db as supabase, hasRealDb, isSample, photoUrl, videoUrl } from './db';
 import { CATEGORIES } from '../data/photos';
-import { Container, Label } from '../components/ui';
 import { ImageEditor } from './ImageEditor';
 import { ContestAdmin } from './ContestAdmin';
-import { GoogleIcon } from '../components/GoogleIcon';
+import { card, Chip, danger, Empty, field, light, Meta, primary, quiet, SectionHead, Tab, timeAgo } from './ui';
 
 /* ————————————————————————————————————————————————
    Admin dashboard (English only — for the site team)
@@ -106,8 +105,6 @@ const TABLES: TableConfig[] = [
   },
 ];
 
-const input = 'w-full rounded-2xl border border-ink/20 bg-white px-3 py-2 text-sm outline-none focus:border-ink';
-const btn = 'label rounded-full px-3.5 py-2 transition-colors';
 
 async function uploadFile(file: Blob, folder: string, bucket = PHOTO_BUCKET, ext = 'jpg') {
   if (!supabase) throw new Error('Not connected');
@@ -150,37 +147,6 @@ async function capturePoster(src: string): Promise<Blob | null> {
   return blob;
 }
 
-/* ——— Login ——— */
-function Login() {
-  const [msg, setMsg] = useState('');
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const d = new FormData(e.currentTarget);
-    const { error } = await supabase!.auth.signInWithPassword({ email: String(d.get('email')), password: String(d.get('password')) });
-    setMsg(error ? error.message : '');
-  }
-  return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-sm space-y-4 rounded-2xl bg-paper p-8">
-      <p className="headline text-3xl">Admin sign in</p>
-      <input name="email" type="email" required placeholder="Email" className={input} autoComplete="username" />
-      <input name="password" type="password" required placeholder="Password" className={input} autoComplete="current-password" />
-      {msg && <p className="text-sm text-laterite">{msg}</p>}
-      <button className={`${btn} w-full bg-coal py-3 text-bone`}>Sign in ↗</button>
-      <button
-        type="button"
-        onClick={async () => {
-          const { error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/admin` } });
-          if (error) setMsg(error.message);
-        }}
-        className={`${btn} flex w-full items-center justify-center gap-2 border border-ink/20 bg-white py-3`}
-      >
-        <GoogleIcon /> Sign in with Google
-      </button>
-      <p className="text-xs text-ink-faint">Accounts are created in Supabase → Authentication (or by signing in with Google once), then added to the <code>admins</code> table.</p>
-    </form>
-  );
-}
-
 /* ——— Submissions review ——— */
 type Submission = {
   id: string; created_at: string; type: string; name: string; contact: string; title: string; description: string;
@@ -200,11 +166,13 @@ function Submissions() {
   const [editingImage, setEditingImage] = useState<Submission | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase!.from('submissions').select('*').eq('status', status).order('created_at', { ascending: false });
+    const { data } = await supabase!.from('submissions').select('*').order('created_at', { ascending: false });
     setRows((data as Submission[]) ?? []);
-  }, [status]);
+  }, []);
 
-  const shown = rows.filter((r) => media === 'all' || (r.storage_path && (media === 'video') === isVideoRow(r)));
+  const ofMedia = rows.filter((r) => media === 'all' || (r.storage_path && (media === 'video') === isVideoRow(r)));
+  const shown = ofMedia.filter((r) => status === 'all' || r.status === status);
+  const count = (s: string) => ofMedia.filter((r) => s === 'all' || r.status === s).length;
 
   async function saveEditedImage(r: Submission, blob: Blob) {
     const path = await uploadEdited(blob);
@@ -218,7 +186,7 @@ function Submissions() {
     if (!r.storage_path || !window.confirm('Publish this video with the homepage reels? You can change its title and caption later in the Videos tab.')) return;
     setBusy(true);
     try {
-      const poster = await capturePoster(publicVideoUrl(r.storage_path));
+      const poster = await capturePoster(videoUrl(r.storage_path));
       const poster_path = poster ? await uploadFile(poster, 'posters') : null;
       const caption = [r.location, r.year].filter(Boolean).join(' · ') || null;
       const { error } = await supabase!.from('video_items').insert({
@@ -276,67 +244,91 @@ function Submissions() {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
-        {['pending', 'approved', 'rejected'].map((s) => (
-          <button key={s} onClick={() => setStatus(s)} className={`${btn} border ${status === s ? 'border-ink bg-ink text-bone' : 'border-ink/20'}`}>
-            {s}
-          </button>
+      <SectionHead
+        title="Submissions"
+        stats={[
+          ['Waiting', rows.filter((r) => r.status === 'pending').length],
+          ['Approved', rows.filter((r) => r.status === 'approved').length],
+          ['In all', rows.length],
+        ]}
+      >
+        <p className="mt-2 text-sm text-ivory/55">Photos, videos and stories people sent from the website.</p>
+      </SectionHead>
+
+      <div className="mt-8 flex flex-wrap items-center gap-2">
+        {['pending', 'approved', 'rejected', 'all'].map((s) => (
+          <Tab key={s} on={status === s} onClick={() => setStatus(s)} n={count(s)}>
+            {s[0].toUpperCase() + s.slice(1)}
+          </Tab>
         ))}
-        <span className="mx-1 w-px self-stretch bg-ink/15" />
+        <span className="mx-2 h-6 w-px bg-white/15" />
         {(['all', 'image', 'video'] as const).map((m) => (
-          <button key={m} onClick={() => setMedia(m)} className={`${btn} border ${media === m ? 'border-ink bg-ink text-bone' : 'border-ink/20'}`}>
-            {m === 'all' ? 'all types' : m === 'image' ? 'photos' : 'videos'}
-          </button>
+          <Tab key={m} on={media === m} onClick={() => setMedia(m)}>
+            {m === 'all' ? 'All types' : m === 'image' ? 'Photos' : 'Videos'}
+          </Tab>
         ))}
       </div>
-      {shown.length === 0 && <p className="mt-10 text-ink-faint">Nothing here.</p>}
-      <div className="mt-6 space-y-4">
-        {shown.map((r) => (
-          <article key={r.id} className={`grid gap-5 rounded-2xl bg-paper p-5 ${r.storage_path && isVideoRow(r) ? 'md:grid-cols-[320px_1fr]' : 'md:grid-cols-[200px_1fr]'}`}>
-            <div className={`overflow-hidden rounded-2xl bg-bone-2 ${r.storage_path && isVideoRow(r) ? '' : 'aspect-square'}`}>
-              {!r.storage_path ? (
-                <div className="label flex size-full items-center justify-center text-ink-faint">no file</div>
-              ) : isVideoRow(r) ? (
-                <video src={publicVideoUrl(r.storage_path)} controls playsInline preload="metadata" className="max-h-[480px] w-full bg-coal object-contain" />
-              ) : (
-                <a href={publicPhotoUrl(r.storage_path)} target="_blank" rel="noreferrer">
-                  <img src={publicPhotoUrl(r.storage_path)} alt="" className="size-full object-cover" />
-                </a>
-              )}
-            </div>
-            <div>
-              <p className="label text-ink-faint">
-                {r.storage_path && isVideoRow(r) ? '▶ video' : r.type} · {new Date(r.created_at).toLocaleString()} · {r.year || 'no year'} · {r.location || 'no place'}
-              </p>
-              <p className="headline mt-2 text-2xl">{r.title}</p>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">{r.description}</p>
-              <p className="mt-3 text-sm">
-                <strong>{r.name}</strong> · <span className="text-ink-soft">{r.contact}</span> · {r.credit_name ? 'credit by name' : 'no name credit'}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {r.storage_path && !isVideoRow(r) && (
-                  <>
-                    <button disabled={busy} onClick={() => publishToGallery(r)} className={`${btn} bg-lime`}>Publish to gallery ↗</button>
-                    <button disabled={busy} onClick={() => setEditingImage(r)} className={`${btn} border border-ink/20`}>Edit image</button>
-                  </>
+
+      {shown.length === 0 && <Empty>Nothing here. New submissions show up as “Pending”.</Empty>}
+      <div className="mt-6 space-y-5">
+        {shown.map((r) => {
+          const video = Boolean(r.storage_path) && isVideoRow(r);
+          return (
+            <article key={r.id} className={`${card} grid gap-6 p-5 md:p-6 ${video ? 'md:grid-cols-[240px_1fr]' : 'md:grid-cols-[240px_1fr]'}`}>
+              <div className="overflow-hidden rounded-2xl bg-coal">
+                {!r.storage_path ? (
+                  <div className="flex aspect-[4/5] flex-col items-center justify-center gap-2 p-6 text-center text-ivory/40">
+                    <span className="headline text-5xl">“</span>
+                    <span className="text-sm">Story, no file</span>
+                  </div>
+                ) : video ? (
+                  <video src={videoUrl(r.storage_path)} controls playsInline preload="metadata" className="aspect-[9/14] w-full bg-black object-contain" />
+                ) : (
+                  <a href={photoUrl(r.storage_path)} target="_blank" rel="noreferrer">
+                    <img src={photoUrl(r.storage_path)} alt="" className="aspect-[4/5] w-full object-cover transition-transform duration-500 hover:scale-105" />
+                  </a>
                 )}
-                {r.storage_path && isVideoRow(r) && (
-                  <>
-                    <button disabled={busy} onClick={() => publishToReels(r)} className={`${btn} bg-lime`}>{busy ? 'Publishing…' : 'Publish to videos ↗'}</button>
-                    <a href={publicVideoUrl(r.storage_path)} target="_blank" rel="noreferrer" download className={`${btn} border border-ink/20`}>Download</a>
-                  </>
-                )}
-                {r.status !== 'approved' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'approved')} className={`${btn} bg-coal text-bone`}>Mark approved</button>}
-                {r.status !== 'rejected' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'rejected')} className={`${btn} border border-ink/20`}>Reject</button>}
-                {r.status !== 'pending' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'pending')} className={`${btn} border border-ink/20`}>Back to pending</button>}
               </div>
-            </div>
-          </article>
-        ))}
+              <div className="flex flex-col">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-ivory/50">
+                  <Chip kind={r.status} />
+                  <span>{video ? '▶ Video' : r.storage_path ? 'Photo' : 'Story'}</span>
+                  <span>·</span>
+                  <span title={new Date(r.created_at).toLocaleString()}>{timeAgo(r.created_at)}</span>
+                </div>
+                <h3 className="headline mt-3 text-3xl text-ivory">{r.title}</h3>
+                {r.description && <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-ivory/70">{r.description}</p>}
+                <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4 sm:grid-cols-4">
+                  <Meta label="Sent by">{r.name}</Meta>
+                  <Meta label="Contact (private)">{r.contact || '—'}</Meta>
+                  <Meta label="Year · place">{[r.year, r.location].filter(Boolean).join(' · ') || '—'}</Meta>
+                  <Meta label="Credit">{r.credit_name ? 'By name' : 'No name'}</Meta>
+                </div>
+                <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                  {r.storage_path && !video && (
+                    <>
+                      <button disabled={busy} onClick={() => publishToGallery(r)} className={primary}>Publish to gallery ↗</button>
+                      <button disabled={busy} onClick={() => setEditingImage(r)} className={quiet}>Edit image</button>
+                    </>
+                  )}
+                  {video && (
+                    <>
+                      <button disabled={busy} onClick={() => publishToReels(r)} className={primary}>{busy ? 'Publishing…' : 'Publish to homepage ↗'}</button>
+                      <a href={videoUrl(r.storage_path!)} target="_blank" rel="noreferrer" download className={quiet}>Download</a>
+                    </>
+                  )}
+                  {r.status !== 'approved' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'approved')} className={light}>Approve</button>}
+                  {r.status !== 'rejected' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'rejected')} className={danger}>Reject</button>}
+                  {r.status !== 'pending' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'pending')} className={quiet}>Back to pending</button>}
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
       {editingImage?.storage_path && (
         <ImageEditor
-          src={publicPhotoUrl(editingImage.storage_path)}
+          src={photoUrl(editingImage.storage_path)}
           onCancel={() => setEditingImage(null)}
           onSave={(blob) => saveEditedImage(editingImage, blob)}
         />
@@ -415,111 +407,122 @@ function Editor({ cfg }: { cfg: TableConfig }) {
 
   const listed = cfg.fields.filter((f) => f.list);
   const imageField = cfg.fields.find((f) => f.type === 'image');
+  const hasPublished = cfg.fields.some((f) => f.key === 'published');
 
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <p className="label text-ink-faint">{rows.length} items</p>
-        <button onClick={() => setEditing({ published: true })} className={`${btn} bg-lime`}>+ New</button>
-      </div>
+      <SectionHead
+        title={cfg.title}
+        stats={[
+          ['Items', rows.length],
+          ...(hasPublished ? ([['Live', rows.filter((r) => r.published).length]] as [string, number][]) : []),
+        ]}
+      >
+        <button onClick={() => setEditing({ published: true })} className={`${primary} mt-4`}>+ Add new</button>
+      </SectionHead>
 
       {editing && (
-        <form onSubmit={save} className="mt-6 grid gap-4 rounded-2xl bg-paper p-6 md:grid-cols-2">
+        <form onSubmit={save} className={`${card} mt-8 grid gap-5 p-6 md:grid-cols-2`}>
+          <p className="headline text-2xl text-ivory md:col-span-2">{editing.id ? 'Edit item' : 'New item'}</p>
           {cfg.fields.map((f) => (
             <label key={f.key} className={`block ${f.type === 'textarea' ? 'md:col-span-2' : ''}`}>
-              <span className="label text-ink-faint">{f.label}{f.required ? ' *' : ''}</span>
+              <span className="text-xs text-ivory/55">{f.label}{f.required ? ' *' : ''}</span>
               <div className="mt-1.5">
                 {f.type === 'textarea' ? (
-                  <textarea name={f.key} rows={4} defaultValue={(editing[f.key] as string) ?? ''} required={f.required} className={input} />
+                  <textarea name={f.key} rows={4} defaultValue={(editing[f.key] as string) ?? ''} required={f.required} className={field} />
                 ) : f.type === 'select' ? (
-                  <select name={f.key} defaultValue={(editing[f.key] as string) ?? f.options?.[0]?.value} className={input}>
+                  <select name={f.key} defaultValue={(editing[f.key] as string) ?? f.options?.[0]?.value} className={field}>
                     {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 ) : f.type === 'checkbox' ? (
-                  <input type="checkbox" name={f.key} defaultChecked={Boolean(editing[f.key])} className="accent-ink" />
+                  <input type="checkbox" name={f.key} defaultChecked={Boolean(editing[f.key])} className="size-5 accent-[#cfd3a6]" />
                 ) : f.type === 'image' ? (
                   <div className="flex flex-wrap items-center gap-3">
                     {typeof editing[f.key] === 'string' && (
                       <>
-                        <img src={publicPhotoUrl(editing[f.key] as string)} alt="" className="size-12 rounded object-cover" />
-                        <button type="button" onClick={() => setImageEdit({ key: f.key, path: editing[f.key] as string })} className={`${btn} border border-ink/20`}>
+                        <img src={photoUrl(editing[f.key] as string)} alt="" className="size-14 max-w-none shrink-0 rounded-xl object-cover" />
+                        <button type="button" onClick={() => setImageEdit({ key: f.key, path: editing[f.key] as string })} className={quiet}>
                           Edit image
                         </button>
                       </>
                     )}
-                    <input type="file" name={f.key} accept="image/*" className="text-sm" />
+                    <input type="file" name={f.key} accept="image/*" className="text-sm text-ivory/70 file:mr-3 file:rounded-full file:border-0 file:bg-ivory file:px-3 file:py-1.5 file:text-coal" />
                   </div>
                 ) : f.type === 'video' ? (
                   <div className="space-y-2">
                     {typeof editing[f.key] === 'string' && (
-                      <video src={publicVideoUrl(editing[f.key] as string)} controls preload="metadata" className="max-h-64 rounded bg-coal" />
+                      <video src={videoUrl(editing[f.key] as string)} controls preload="metadata" className="max-h-64 rounded-xl bg-black" />
                     )}
-                    <input type="file" name={f.key} accept="video/*" className="text-sm" />
+                    <input type="file" name={f.key} accept="video/*" className="text-sm text-ivory/70 file:mr-3 file:rounded-full file:border-0 file:bg-ivory file:px-3 file:py-1.5 file:text-coal" />
                   </div>
                 ) : (
-                  <input name={f.key} type={f.type ?? 'text'} defaultValue={(editing[f.key] as string) ?? ''} required={f.required} className={input} />
+                  <input name={f.key} type={f.type ?? 'text'} defaultValue={(editing[f.key] as string) ?? ''} required={f.required} className={field} />
                 )}
               </div>
             </label>
           ))}
-          {err && <p className="text-sm text-laterite md:col-span-2">{err}</p>}
+          {err && <p className="rounded-2xl bg-[#f3a28c]/10 p-3 text-sm text-[#f3a28c] md:col-span-2">{err}</p>}
           <div className="flex gap-2 md:col-span-2">
-            <button disabled={saving} className={`${btn} bg-coal text-bone`}>{saving ? 'Saving…' : 'Save'}</button>
-            <button type="button" onClick={() => setEditing(null)} className={`${btn} border border-ink/20`}>Cancel</button>
+            <button disabled={saving} className={light}>{saving ? 'Saving…' : 'Save'}</button>
+            <button type="button" onClick={() => setEditing(null)} className={quiet}>Cancel</button>
           </div>
         </form>
       )}
 
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="label text-ink-faint">
-              {listed.map((f) => <th key={f.key} className="border-b border-ink/15 py-2 pr-4 font-normal">{f.label}</th>)}
-              <th className="border-b border-ink/15" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-ink/10 align-middle">
-                {listed.map((f) => (
-                  <td key={f.key} className="py-2.5 pr-4">
-                    {f.type === 'image' && r[f.key] ? (
-                      <img src={publicPhotoUrl(r[f.key] as string)} alt="" className="size-12 rounded object-cover" />
-                    ) : f.type === 'video' && r[f.key] ? (
-                      <video src={publicVideoUrl(r[f.key] as string)} controls preload="metadata" className="h-24 rounded bg-coal" />
-                    ) : f.type === 'checkbox' ? (
-                      r[f.key] ? '✓' : '—'
-                    ) : (
-                      String(r[f.key] ?? '')
-                    )}
-                  </td>
-                ))}
-                <td className="py-2.5 text-right whitespace-nowrap">
-                  <button onClick={() => setEditing(r)} className={`${btn} border border-ink/20`}>Edit</button>{' '}
-                  {imageField && typeof r[imageField.key] === 'string' && (
-                    <>
-                      <button onClick={() => setImageEdit({ key: imageField.key, path: r[imageField.key] as string, row: r })} className={`${btn} border border-ink/20`}>
-                        Edit image
-                      </button>{' '}
-                    </>
-                  )}
-                  <button onClick={() => remove(r)} className={`${btn} text-laterite`}>Delete</button>
-                </td>
+      {rows.length === 0 ? (
+        <Empty>No items yet. Click “+ Add new”.</Empty>
+      ) : (
+        <div className={`${card} mt-8 overflow-x-auto`}>
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="text-xs text-ivory/45">
+                {listed.map((f) => <th key={f.key} className="border-b border-white/10 px-4 py-3 font-normal">{f.label}</th>)}
+                <th className="border-b border-white/10" />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {imageEdit && <ImageEditor src={publicPhotoUrl(imageEdit.path)} onCancel={() => setImageEdit(null)} onSave={saveEditedImage} />}
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-b border-white/5 align-middle last:border-0 hover:bg-white/[0.03]">
+                  {listed.map((f) => (
+                    <td key={f.key} className="px-4 py-3 text-ivory/85">
+                      {f.type === 'image' && r[f.key] ? (
+                        <img src={photoUrl(r[f.key] as string)} alt="" className="size-14 max-w-none shrink-0 rounded-xl object-cover" />
+                      ) : f.type === 'video' && r[f.key] ? (
+                        <video src={videoUrl(r[f.key] as string)} controls preload="metadata" className="h-24 rounded-xl bg-black" />
+                      ) : f.type === 'checkbox' ? (
+                        r[f.key] ? <Chip kind="approved">Yes</Chip> : <Chip kind="none">No</Chip>
+                      ) : (
+                        String(r[f.key] ?? '')
+                      )}
+                    </td>
+                  ))}
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <div className="inline-flex gap-2">
+                      <button onClick={() => setEditing(r)} className={quiet}>Edit</button>
+                      {imageField && typeof r[imageField.key] === 'string' && (
+                        <button onClick={() => setImageEdit({ key: imageField.key, path: r[imageField.key] as string, row: r })} className={quiet}>
+                          Edit image
+                        </button>
+                      )}
+                      <button onClick={() => remove(r)} className={danger}>Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {imageEdit && <ImageEditor src={photoUrl(imageEdit.path)} onCancel={() => setImageEdit(null)} onSave={saveEditedImage} />}
     </div>
   );
 }
 
 /* ——— Shell ——— */
+const SECTIONS = [{ id: 'submissions', title: 'Submissions' }, { id: 'contest', title: '🎄 Christmas contest' }, ...TABLES.map((x) => ({ id: x.table, title: x.title }))];
+
 export default function Admin() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [tab, setTab] = useState('submissions');
+  const [tab, setTab] = useState(() => (typeof window !== 'undefined' && SECTIONS.some((s) => `#${s.id}` === window.location.hash) ? window.location.hash.slice(1) : 'submissions'));
 
   useEffect(() => {
     const meta = document.createElement('meta');
@@ -530,71 +533,55 @@ export default function Admin() {
     return () => meta.remove();
   }, []);
 
-  useEffect(() => {
-    if (!supabase) return;
-    // A visitor who voted in the Christmas contest has an anonymous session on
-    // this browser: treat it as signed out so the admin can sign in here.
-    const keep = (s: Session | null) => (s?.user.is_anonymous ? null : s);
-    supabase.auth.getSession().then(({ data }) => setSession(keep(data.session)));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(keep(s)));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!supabase || !session) return setIsAdmin(null);
-    supabase.rpc('is_admin').then(({ data }) => setIsAdmin(Boolean(data)));
-  }, [session]);
+  function open(id: string) {
+    setTab(id);
+    history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${id}`);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
 
   return (
-    <section className="min-h-screen bg-bone pt-28 pb-24">
-      <Container>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Label no="⚙" className="text-ink-faint">edakkom.com</Label>
-            <h1 className="headline mt-3 text-5xl">Admin dashboard</h1>
-          </div>
-          {session && (
-            <div className="flex items-center gap-3 text-sm">
-              <span className="text-ink-soft">{session.user.email}</span>
-              <button onClick={() => supabase!.auth.signOut()} className={`${btn} border border-ink/20`}>Sign out</button>
-            </div>
-          )}
+    <div className="min-h-screen bg-coal text-ivory">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-coal/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">
+          <a href="/" className="flex items-baseline gap-2">
+            <span className="headline text-2xl">Edakkom</span>
+            <span className="rounded-full bg-lime/15 px-2 py-0.5 text-xs text-lime">admin</span>
+          </a>
+          <span className="ml-auto hidden text-xs text-ivory/45 sm:block">On this computer only · no login</span>
+          <a href="/" target="_blank" rel="noreferrer" className={quiet}>View site ↗</a>
         </div>
+        {supabase && (
+          <nav aria-label="Admin sections" className="no-scrollbar mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 pb-3">
+            {SECTIONS.map((s) => (
+              <Tab key={s.id} on={tab === s.id} onClick={() => open(s.id)}>{s.title}</Tab>
+            ))}
+          </nav>
+        )}
+      </header>
+      {isSample && (
+        <p className="bg-forest px-5 py-2 text-center text-sm text-lime">
+          Sample data: try anything, nothing is saved.{' '}
+          {hasRealDb ? <a href="/admin" className="underline">Open the real dashboard</a> : 'Add your Supabase keys to see real entries.'}
+        </p>
+      )}
 
-        <div className="mt-10">
-          {!supabase ? (
-            <div className="max-w-2xl rounded-2xl bg-paper p-8 leading-relaxed">
-              <p className="headline text-2xl">Connect Supabase to enable the dashboard</p>
-              <ol className="mt-4 list-decimal space-y-2 pl-5 text-ink-soft">
-                <li>Create a free project at supabase.com.</li>
-                <li>Open SQL Editor and run <code>supabase/schema.sql</code> from this project.</li>
-                <li>Copy <code>.env.example</code> to <code>.env</code> and paste the Project URL and anon key.</li>
-                <li>Create your admin user in Authentication → Users, then add it to the <code>admins</code> table (see README).</li>
-                <li>Rebuild and redeploy the site.</li>
-              </ol>
-            </div>
-          ) : !session ? (
-            <Login />
-          ) : isAdmin === false ? (
-            <p className="rounded-2xl bg-laterite/10 p-6 text-laterite">This account is signed in but is not in the <code>admins</code> table.</p>
-          ) : isAdmin === null ? (
-            <p className="text-ink-faint">Checking access…</p>
-          ) : (
-            <>
-              <nav className="no-scrollbar flex gap-2 overflow-x-auto border-b border-ink/15 pb-4">
-                {[{ id: 'submissions', title: 'Submissions' }, { id: 'contest', title: 'Christmas contest' }, ...TABLES.map((x) => ({ id: x.table, title: x.title }))].map((x) => (
-                  <button key={x.id} onClick={() => setTab(x.id)} className={`${btn} shrink-0 border ${tab === x.id ? 'border-ink bg-ink text-bone' : 'border-ink/20'}`}>
-                    {x.title}
-                  </button>
-                ))}
-              </nav>
-              <div className="mt-8">
-                {tab === 'submissions' ? <Submissions /> : tab === 'contest' ? <ContestAdmin /> : <Editor cfg={TABLES.find((x) => x.table === tab)!} />}
-              </div>
-            </>
-          )}
-        </div>
-      </Container>
-    </section>
+      <div className="mx-auto max-w-6xl px-5 pt-10 pb-24">
+        {!supabase ? (
+          <div className={`${card} mx-auto max-w-2xl p-8 leading-relaxed`}>
+            <p className="headline text-3xl">Connect your database</p>
+            <p className="mt-3 text-ivory/70">The admin page runs only on this computer and needs no login. Put these three lines in the <code className="text-lime">.env</code> file of this project, then restart <code className="text-lime">npm run dev</code>:</p>
+            <pre className="mt-4 overflow-x-auto rounded-2xl bg-coal p-4 text-sm text-lime ring-1 ring-white/10">VITE_SUPABASE_URL=…{'\n'}VITE_SUPABASE_ANON_KEY=…{'\n'}SUPABASE_SERVICE_ROLE_KEY=…</pre>
+            <p className="mt-3 text-sm text-ivory/50">Supabase → Project Settings → API keys. The service_role key can change anything in the database: keep it only in <code>.env</code> on your computer, never in Vercel or GitHub.</p>
+            <a href="/admin?sample" className={`${light} mt-6`}>See it with sample data →</a>
+          </div>
+        ) : tab === 'submissions' ? (
+          <Submissions />
+        ) : tab === 'contest' ? (
+          <ContestAdmin />
+        ) : (
+          <Editor key={tab} cfg={TABLES.find((x) => x.table === tab)!} />
+        )}
+      </div>
+    </div>
   );
 }

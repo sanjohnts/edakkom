@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { publicPhotoUrl, publicVideoUrl, supabase } from '../lib/supabase';
+import { db as supabase, photoUrl, videoUrl } from './db';
 import { CONTEST_CATEGORIES, categoryLabel, type ContestCategory } from '../data/contest';
 import { peoplesChoice, type ContestEntry, type ContestSettings } from '../lib/contest';
+import { GiftBox } from '../components/ContestArt';
+import { card, Chip, danger, Empty, light, Meta, pill, primary, quiet, SectionHead, Tab, timeAgo } from './ui';
 
 /* ————————————————————————————————————————————————
    Christmas contest: review entries, score them, pick prizes, publish results.
    ———————————————————————————————————————————————— */
 
-const btn = 'label rounded-full px-3.5 py-2 transition-colors disabled:opacity-50';
 type Row = ContestEntry & { votes: number };
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const gold = `${pill} bg-[#e2a93a] text-[#2a1800] hover:bg-[#ecba55]`;
 
 export function ContestAdmin() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -18,6 +20,7 @@ export function ContestAdmin() {
   const [status, setStatus] = useState<ContestEntry['status']>('pending');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [big, setBig] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [e, v, s] = await Promise.all([
@@ -67,124 +70,147 @@ export function ContestAdmin() {
     .filter((r) => (cat === 'all' || r.category === cat) && r.status === status)
     .sort((a, b) => (status === 'approved' ? (b.score ?? 0) - (a.score ?? 0) || b.votes - a.votes : 0));
   const count = (s: ContestEntry['status']) => rows.filter((r) => (cat === 'all' || r.category === cat) && r.status === s).length;
-  const line = (label: string, r: Row | undefined, extra = '') => (
-    <p className="text-sm text-ink-soft">
-      {label}: {r ? <><strong className="text-ink">{r.title}</strong> · {r.name}{extra}</> : <strong className="text-ink">not picked yet</strong>}
-    </p>
+  const winner = (colour: 'red' | 'green' | 'blue', label: string, r: Row | undefined, extra = '') => (
+    <div className="flex items-center gap-3">
+      <GiftBox colour={colour} className="size-9 shrink-0" />
+      <p className="text-sm text-white/75">
+        {label}: {r ? <><strong className="font-medium text-white">{r.title}</strong> · {r.name}{extra}</> : <span className="text-white/50">not picked yet</span>}
+      </p>
+    </div>
   );
 
   return (
     <div>
-      <div className="flex flex-wrap gap-8">
-        {[
+      <SectionHead
+        title="Christmas contest"
+        stats={[
           ['Entries', rows.length],
-          ['Waiting for review', rows.filter((r) => r.status === 'pending').length],
+          ['Waiting', rows.filter((r) => r.status === 'pending').length],
           ['Votes', approved.reduce((n, r) => n + r.votes, 0)],
-        ].map(([l, n]) => (
-          <div key={l}>
-            <p className="headline text-4xl">{n}</p>
-            <p className="text-sm text-ink-faint">{l}</p>
-          </div>
-        ))}
-      </div>
+        ]}
+      >
+        <p className="mt-2 text-sm text-ivory/55">Best Christmas tree and best pulkoodu. Approve entries, score them and pick the winners.</p>
+      </SectionHead>
 
-      <div className="mt-6 rounded-2xl bg-paper p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="headline text-2xl">Results</p>
+      <section className="xmas-red relative mt-8 overflow-hidden rounded-3xl p-6 text-white md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="xmas-script text-4xl text-[#ffd98a]">Results</p>
+            <p className="mt-1 text-sm text-white/75">
+              {settings?.results_published ? 'Published: winners are showing on the contest page.' : 'Not published yet: only you can see this.'}
+            </p>
+          </div>
           {settings && (
-            <button disabled={busy} onClick={togglePublish} className={`${btn} ${settings.results_published ? 'border border-ink/20' : 'bg-coal text-bone'}`}>
-              {settings.results_published ? 'Hide results from the contest page' : 'Publish results on the contest page ↗'}
+            <button disabled={busy} onClick={togglePublish} className={settings.results_published ? `${pill} bg-white/15 text-white ring-1 ring-white/30 hover:bg-white/25` : `${pill} bg-white text-[#b3141e] hover:bg-[#fff4e0]`}>
+              {settings.results_published ? 'Hide results' : 'Publish results on the contest page ↗'}
             </button>
           )}
         </div>
-        <div className="mt-4 grid gap-5 md:grid-cols-2">
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
           {CONTEST_CATEGORIES.map((c) => {
             const pc = peoplesChoice(approved, c.id);
             return (
-              <div key={c.id} className="space-y-1">
-                <p className="font-medium">{c.label.en}</p>
-                {line("Judges' first", approved.find((r) => r.category === c.id && r.prize === 1))}
-                {line("Judges' second", approved.find((r) => r.category === c.id && r.prize === 2))}
-                {line("People's choice", pc, pc ? ` · ${pc.votes} votes` : '')}
+              <div key={c.id} className="space-y-3 rounded-2xl bg-black/20 p-4">
+                <p className="headline text-2xl">{c.label.en}</p>
+                {winner('red', "Judges' first", approved.find((r) => r.category === c.id && r.prize === 1))}
+                {winner('green', "Judges' second", approved.find((r) => r.category === c.id && r.prize === 2))}
+                {winner('blue', "People's choice", pc, pc ? ` · ${pc.votes} votes` : '')}
               </div>
             );
           })}
         </div>
         {settings && (
-          <p className="mt-4 text-xs text-ink-faint">
+          <p className="mt-5 text-xs text-white/60">
             Entries close {fmt(settings.entries_close)} · voting closes {fmt(settings.votes_close)}. Change these in Supabase → Table Editor → contest_settings.
           </p>
         )}
-      </div>
+      </section>
 
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-8 flex flex-wrap items-center gap-2">
         {(['all', 'tree', 'crib'] as const).map((k) => (
-          <button key={k} onClick={() => setCat(k)} className={`${btn} border ${cat === k ? 'border-ink bg-ink text-bone' : 'border-ink/20'}`}>
-            {k === 'all' ? 'All' : categoryLabel(k).en}
-          </button>
+          <Tab key={k} on={cat === k} onClick={() => setCat(k)}>
+            {k === 'all' ? 'All' : k === 'tree' ? '🎄 Trees' : '⭐ Pulkoodu'}
+          </Tab>
         ))}
-        <span className="mx-1 w-px self-stretch bg-ink/15" />
+        <span className="mx-2 h-6 w-px bg-white/15" />
         {(['pending', 'approved', 'rejected'] as const).map((s) => (
-          <button key={s} onClick={() => setStatus(s)} className={`${btn} border ${status === s ? 'border-ink bg-ink text-bone' : 'border-ink/20'}`}>
-            {s} <span className="opacity-60">{count(s)}</span>
-          </button>
+          <Tab key={s} on={status === s} onClick={() => setStatus(s)} n={count(s)}>
+            {s[0].toUpperCase() + s.slice(1)}
+          </Tab>
         ))}
       </div>
-      {err && <p className="mt-4 rounded-2xl bg-laterite/10 p-4 text-sm text-laterite">{err}</p>}
+      {err && <p className="mt-4 rounded-2xl bg-[#f3a28c]/10 p-4 text-sm text-[#f3a28c]">{err}</p>}
 
-      {shown.length === 0 && <p className="mt-10 text-ink-faint">Nothing here.</p>}
-      <div className="mt-6 space-y-4">
+      {shown.length === 0 && <Empty>{status === 'pending' ? 'No entries waiting. New entries show up here.' : 'Nothing here.'}</Empty>}
+      <div className="mt-6 space-y-5">
         {shown.map((r) => (
-          <article key={r.id} className="grid gap-5 rounded-2xl bg-paper p-5 md:grid-cols-[260px_1fr]">
+          <article key={r.id} className={`${card} grid gap-6 p-5 md:grid-cols-[260px_1fr] md:p-6 ${r.prize ? 'ring-[#e2a93a]/60' : ''}`}>
             <div className="grid grid-cols-3 gap-2">
               {r.photo_paths.map((p, i) => (
-                <a key={p} href={publicPhotoUrl(p)} target="_blank" rel="noreferrer" className={i === 0 ? 'col-span-3' : ''}>
-                  <img src={publicPhotoUrl(p)} alt="" className={`w-full rounded-xl object-cover ${i === 0 ? 'aspect-[4/5]' : 'aspect-square'}`} />
-                </a>
+                <button key={p} type="button" onClick={() => setBig(p)} className={`overflow-hidden rounded-2xl bg-coal ${i === 0 ? 'col-span-3' : ''}`}>
+                  <img src={photoUrl(p)} alt="" className={`w-full object-cover transition-transform duration-500 hover:scale-105 ${i === 0 ? 'aspect-[4/5]' : 'aspect-square'}`} />
+                </button>
               ))}
-              {r.video_path && <video src={publicVideoUrl(r.video_path)} controls playsInline preload="metadata" className="col-span-3 max-h-80 w-full rounded-xl bg-coal" />}
+              {r.video_path && <video src={videoUrl(r.video_path)} controls playsInline preload="metadata" className="col-span-3 max-h-80 w-full rounded-2xl bg-black" />}
             </div>
-            <div>
-              <p className="label text-ink-faint">
-                {categoryLabel(r.category).en} · {r.status} · {fmt(r.created_at)}
-                {r.prize ? ` · ${r.prize === 1 ? 'FIRST' : 'SECOND'} PRIZE` : ''}
-              </p>
-              <p className="headline mt-2 text-2xl">{r.title}</p>
-              {r.description && <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-ink-soft">{r.description}</p>}
-              <p className="mt-3 text-sm">
-                <strong>{r.name}</strong> · <span className="text-ink-soft">{r.phone}</span> · {r.place}
-                {r.status === 'approved' && <> · <strong>{r.votes}</strong> votes</>}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {r.status === 'approved' && (
-                  <>
-                    <label className="flex items-center gap-2 text-sm">
-                      Judges' score
-                      <select
+            <div className="flex flex-col">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ivory/50">
+                <Chip kind={r.status} />
+                <span>{categoryLabel(r.category).en}</span>
+                <span>·</span>
+                <span title={fmt(r.created_at)}>{timeAgo(r.created_at)}</span>
+                {r.prize && <span className="rounded-full bg-[#e2a93a] px-2.5 py-1 font-medium text-[#2a1800]">{r.prize === 1 ? '★ First prize' : '★ Second prize'}</span>}
+              </div>
+              <h3 className="headline mt-3 text-3xl text-ivory">{r.title}</h3>
+              {r.description && <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-ivory/70">{r.description}</p>}
+              <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4 sm:grid-cols-4">
+                <Meta label="Sent by">{r.name}</Meta>
+                <Meta label="Phone (private)">{r.phone || '—'}</Meta>
+                <Meta label="Place">{r.place}</Meta>
+                <Meta label="Votes">{r.status === 'approved' ? r.votes : '—'}</Meta>
+              </div>
+
+              {r.status === 'approved' && (
+                <div className="mt-5">
+                  <p className="text-xs text-ivory/45">Judges' score</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                      <button
+                        key={n}
                         disabled={busy}
-                        value={r.score ?? ''}
-                        onChange={(e) => update(r.id, { score: e.target.value ? Number(e.target.value) : null })}
-                        className="rounded-xl border border-ink/20 bg-white px-2 py-1.5"
+                        onClick={() => update(r.id, { score: r.score === n ? null : n })}
+                        aria-pressed={r.score === n}
+                        className={`size-9 rounded-full text-sm font-medium transition-colors disabled:opacity-50 ${r.score === n ? 'bg-[#e2a93a] text-[#2a1800]' : r.score && n < r.score ? 'bg-[#e2a93a]/25 text-[#f1c977]' : 'text-ivory/60 ring-1 ring-white/15 hover:ring-white/40'}`}
                       >
-                        <option value="">–</option>
-                        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-                      </select>
-                    </label>
-                    {([1, 2] as const).map((p) => (
-                      <button key={p} disabled={busy} onClick={() => setPrize(r, p)} className={`${btn} ${r.prize === p ? 'bg-[#e2a93a] text-[#2a1800]' : 'border border-ink/20'}`}>
-                        {p === 1 ? 'First prize' : 'Second prize'}
+                        {n}
                       </button>
                     ))}
-                  </>
-                )}
-                {r.status === 'pending' && <button disabled={busy} onClick={() => update(r.id, { status: 'approved' })} className={`${btn} bg-lime`}>Approve and show ↗</button>}
-                {r.status !== 'rejected' && <button disabled={busy} onClick={() => update(r.id, { status: 'rejected', prize: null })} className={`${btn} border border-ink/20 text-laterite`}>Reject</button>}
-                {r.status !== 'pending' && <button disabled={busy} onClick={() => update(r.id, { status: 'pending', prize: null })} className={`${btn} border border-ink/20`}>Back to pending</button>}
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                {r.status === 'approved' &&
+                  ([1, 2] as const).map((p) => (
+                    <button key={p} disabled={busy} onClick={() => setPrize(r, p)} className={r.prize === p ? gold : quiet}>
+                      {r.prize === p ? '★ ' : ''}{p === 1 ? 'First prize' : 'Second prize'}
+                    </button>
+                  ))}
+                {r.status === 'pending' && <button disabled={busy} onClick={() => update(r.id, { status: 'approved' })} className={primary}>Approve and show ↗</button>}
+                {r.status !== 'rejected' && <button disabled={busy} onClick={() => update(r.id, { status: 'rejected', prize: null })} className={danger}>Reject</button>}
+                {r.status !== 'pending' && <button disabled={busy} onClick={() => update(r.id, { status: 'pending', prize: null })} className={quiet}>Back to pending</button>}
               </div>
             </div>
           </article>
         ))}
       </div>
+
+      {big && (
+        <div role="dialog" aria-modal="true" onClick={() => setBig(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6">
+          <img src={photoUrl(big)} alt="" className="max-h-full max-w-full rounded-2xl" />
+          <button className={`${light} absolute top-5 right-5`}>Close ✕</button>
+        </div>
+      )}
     </div>
   );
 }

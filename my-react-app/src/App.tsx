@@ -48,7 +48,8 @@ const Contribute = lazy(pages.Contribute);
 const About = lazy(pages.About);
 const ChristmasContest = lazy(pages.ChristmasContest);
 const NotFound = lazy(pages.NotFound);
-const Admin = lazy(() => import('./admin/Admin'));
+// The admin page exists only on the local dev server, never on the published site.
+const Admin = import.meta.env.DEV ? lazy(() => import('./admin/Admin')) : null;
 
 export default function App() {
   return (
@@ -71,7 +72,7 @@ export default function App() {
           <Route path="/contribute" element={<Contribute />} />
           <Route path="/about" element={<About />} />
           <Route path="/christmas-contest" element={<ChristmasContest />} />
-          <Route path="/admin" element={<Admin />} />
+          {Admin && <Route path="/admin" element={<Admin />} />}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

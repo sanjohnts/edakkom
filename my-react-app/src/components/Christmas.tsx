@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLang } from '../lib/i18n';
-import { useChristmas } from '../lib/season';
+import { useChristmas, useNewYear } from '../lib/season';
 
 /*
  * Christmas decorations, shown from 1 December to 6 January (see useChristmas):
@@ -412,11 +412,15 @@ export function HeroDecor() {
 /** "Merry Christmas" chip for the top row of the hero, beside the weather. */
 export function ChristmasChip() {
   const { t } = useLang();
-  if (!useChristmas()) return null;
+  const christmas = useChristmas();
+  const newYear = useNewYear(); // 31 Dec – 7 Jan: the chip wishes a happy new year instead
+  if (!christmas && !newYear) return null;
   return (
     <span className="glass lantern-in inline-flex items-center gap-2 rounded-full py-1.5 pr-4 pl-3 text-sm text-ivory">
       <span aria-hidden className="text-[#f6d68a]">✦</span>
-      {t({ en: 'Merry Christmas', ml: 'ക്രിസ്മസ് ആശംസകൾ' })}
+      {newYear
+        ? t({ en: `Happy New Year ${newYear}`, ml: `പുതുവത്സരാശംസകൾ ${newYear}` })
+        : t({ en: 'Merry Christmas', ml: 'ക്രിസ്മസ് ആശംസകൾ' })}
     </span>
   );
 }

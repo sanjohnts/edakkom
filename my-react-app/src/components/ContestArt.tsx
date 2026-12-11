@@ -5,7 +5,7 @@
  */
 const rng = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-function treeSvg(seed: number) {
+export function treeSvg(seed: number) {
   const r = rng(seed * 7919 + 11);
   const pals = [['#c8372d', '#e2a93a', '#fff3cf'], ['#2f6fd6', '#e8e8f0', '#e2a93a'], ['#e8604a', '#ffb85c', '#fbf6e6'], ['#b3141e', '#f6d68a', '#7fd0c8']];
   const p = pals[seed % pals.length];
@@ -28,7 +28,7 @@ function treeSvg(seed: number) {
   return s + '</svg>';
 }
 
-function cribSvg(seed: number) {
+export function cribSvg(seed: number) {
   const r = rng(seed * 4231 + 7);
   const sx = 60 + r() * 180;
   const lights = ['#ff5a5a', '#ffd166', '#7fd0c8', '#9b8cff'];

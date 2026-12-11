@@ -30,3 +30,27 @@ export function daysToChristmas(now: Date) {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((Date.UTC(year, 11, 25) - today) / 86_400_000);
 }
+
+/** New Year on the site: 31 December to 7 January. */
+export function isNewYearSeason(d: Date) {
+  return (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() <= 7);
+}
+
+/** The year being welcomed: next year on 31 December, this year in January. */
+export const newYearOf = (d: Date) => (d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear());
+
+/**
+ * The year to welcome while it is New Year season, otherwise null. Decided in
+ * the browser, like useChristmas. Add ?newyear=1 to a URL to preview it at any
+ * time of year (as next 1 January), or ?newyear=0 to hide it.
+ */
+export function useNewYear(): number | null {
+  const [year, setYear] = useState<number | null>(null);
+  useEffect(() => {
+    const now = new Date();
+    const force = new URLSearchParams(window.location.search).get('newyear');
+    if (force === '1') setYear(now.getMonth() === 0 ? now.getFullYear() : now.getFullYear() + 1);
+    else if (force !== '0' && isNewYearSeason(now)) setYear(newYearOf(now));
+  }, []);
+  return year;
+}

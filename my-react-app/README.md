@@ -4,7 +4,7 @@ The digital village archive of **Edakkom, Kannur, Kerala** — history, timeline
 
 Design language: adapted from the "Elsewhere" travel landing page — warm ivory and muted olive, rounded photo cards, Playfair Display serif with italic accents, olive-black pill buttons with round arrows, numbered "how it works" steps and a photo-backed form card.
 
-Stack: **React 18 + TypeScript + Vite + Tailwind CSS 4**, optional **Supabase** (database, photo storage, admin login).
+Stack: **React 18 + TypeScript + Vite + Tailwind CSS 4**, optional **Supabase** (database, photo storage).
 
 ---
 
@@ -56,13 +56,11 @@ The site works without a backend. To let visitors submit photos/stories and to m
 2. **SQL Editor → New query** → paste all of `supabase/schema.sql` → Run.
 3. **Project Settings → API** → copy the Project URL and the `anon` public key.
 4. `cp .env.example .env` and paste them into `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
-5. **Authentication → Users → Add user** (your email + a strong password).
-6. Make that user an admin (SQL Editor):
-   ```sql
-   insert into public.admins (user_id)
-   select id from auth.users where email = 'you@example.com';
-   ```
-7. `npm run build` and redeploy. Sign in at `https://edakkom.com/admin`.
+5. For the admin page, also copy the **`service_role`** key into `.env` as `SUPABASE_SERVICE_ROLE_KEY=…` (no `VITE_` in front).
+6. `npm run dev` and open `http://localhost:5173/admin` — no login.
+7. `npm run build` and redeploy so the public site gets the submission forms.
+
+**The admin page is not published.** `/admin` exists only on the local dev server (`npm run dev`); the built site has no admin page. It uses the `service_role` key, which skips the row-level-security rules, so it needs no login — keep that key only in `.env` on your own computer, never in Vercel or GitHub (`vite.config.ts` passes it to the dev server only, so a build never contains it).
 
 The keys must be present **at build time** (Vite bakes them in). The `anon` key is safe to publish; all access is controlled by the row-level-security rules in `schema.sql`:
 - anyone can **submit** (status is forced to `pending`; contact details are never readable publicly);
@@ -82,7 +80,6 @@ Already ran an older `schema.sql`? Run the whole file again — it is safe to re
   1. In Google Cloud Console → APIs & Services → Credentials, create an **OAuth client ID** (Web application). Add `https://<your-project>.supabase.co/auth/v1/callback` as an authorised redirect URI.
   2. In Supabase → **Authentication → Sign In / Providers → Google**, turn it on and paste the client ID and secret.
   3. In Supabase → **Authentication → URL Configuration**, set the Site URL to `https://edakkom.com` and add `http://localhost:5173/**` and `https://edakkom.com/**` to the Redirect URLs.
-- Admins can sign in with Google too: sign in once at `/admin`, then add that user's id (Authentication → Users) to the `admins` table.
 - Deadlines are in the `contest_settings` table (`entries_close`, `votes_close`); the dates shown on the page are in `src/data/contest.ts`, together with the prizes. Keep both in step.
 
 ## Deploy

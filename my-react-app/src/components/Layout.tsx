@@ -6,6 +6,7 @@ import { ArrowDot, Container, Pill } from './ui';
 import { AdArea } from './AdArea';
 import { Partners } from './Partners';
 import { GoogleLogin } from './GoogleLogin';
+import { NewYearWelcome } from './NewYearWelcome';
 
 const PRIMARY: { path: string; label: L }[] = [
   { path: '/history', label: { en: 'History', ml: 'ചരിത്രം' } },
@@ -257,12 +258,14 @@ export function Layout({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only z-[70] rounded bg-ivory px-3 py-2 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <Header onMenu={() => setMenu(true)} />
-      <Menu open={menu} onClose={() => setMenu(false)} />
+      {/* The admin page (local only) has its own top bar and no site header, ads or footer. */}
+      {pathname !== '/admin' && <Header onMenu={() => setMenu(true)} />}
+      {pathname !== '/admin' && <Menu open={menu} onClose={() => setMenu(false)} />}
       <main id="main">{children}</main>
       {/* Keyed by page, so each page asks Google for its own ad. */}
       {pathname !== '/admin' && <AdArea key={pathname} />}
-      <Footer />
+      {pathname !== '/admin' && <Footer />}
+      {pathname !== '/admin' && <NewYearWelcome />}
     </>
   );
 }
