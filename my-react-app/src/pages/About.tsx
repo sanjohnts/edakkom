@@ -63,6 +63,7 @@ export default function About() {
           </ul>
         </Container>
       </section>
+      
 
       <section className="py-20 sm:py-28">
         <Container className="grid gap-14 lg:grid-cols-[1fr_1.5fr]">
