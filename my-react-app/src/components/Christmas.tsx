@@ -415,9 +415,11 @@ export function HeroDecor() {
 /** Speaker button for the countdown's ticking: on by default, tap to mute. */
 export function TickButton({ className = '' }: { className?: string }) {
   const { t } = useLang();
-  const [on, toggle] = useTickSound();
+  const self = useRef<HTMLButtonElement>(null);
+  const [on, toggle] = useTickSound(self); // watches this button, so the ticking stops when its countdown scrolls away
   return (
     <button
+      ref={self}
       type="button"
       onClick={toggle}
       data-tick-button

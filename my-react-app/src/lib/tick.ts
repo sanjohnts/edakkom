@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore, type RefObject } from 'react';
 import { christmasStart } from './season';
 
 /*
@@ -18,8 +18,9 @@ import { christmasStart } from './season';
  * Audio, which loops without a gap, and each start is timed so a tick lands
  * just as the clock's seconds change on screen.
  *
- * It goes quiet while the tab is hidden, once Christmas Day starts, and when
- * the visitor leaves the page (no countdown left on screen).
+ * It fades out whenever no countdown is in view (scrolled away), and back in
+ * when one scrolls into view again. It also goes quiet while the tab is
+ * hidden, once Christmas Day starts, and when the visitor leaves the page.
  */
 
 const SRC = '/sounds/clock-tick-dragon.m4a';
@@ -36,6 +37,9 @@ let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
 let buffer: Promise<AudioBuffer | null> | null = null;
 let source: AudioBufferSourceNode | null = null;
+let sourceGain: GainNode | null = null;
+const inView = new Set<Element>(); // speaker buttons currently on screen, one per countdown
+let watched = 0; // speaker buttons being watched (0: no way to tell, so count as in view)
 let endTimer: number | undefined;
 const listeners = new Set<() => void>();
 
@@ -72,7 +76,8 @@ function load(c: AudioContext) {
   return buffer;
 }
 
-const audible = () => active && !!wanted && !document.hidden && ctx?.state === 'running';
+const onScreen = () => watched === 0 || inView.size > 0;
+const audible = () => active && !!wanted && onScreen() && !document.hidden && ctx?.state === 'running';
 
 /** Start the recording so its next tick lands as the clock's next second begins. */
 async function play() {
@@ -84,20 +89,46 @@ async function play() {
   s.loop = true;
   s.loopStart = LOOP_START;
   s.loopEnd = Math.min(LOOP_END, buf.duration);
-  s.connect(out);
+  // Its own volume, so it can fade in now and fade out when scrolled away.
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, ctx.currentTime);
+  g.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.3);
+  s.connect(g).connect(out);
   // x seconds into the current second, the next tick (at FIRST_TICK + 1) is 1 - x away.
   s.start(0, FIRST_TICK + (Date.now() % 1000) / 1000);
   source = s;
+  sourceGain = g;
 }
 
-function silence() {
+/** Stop the ticking; with `fade`, over about a third of a second instead of at once. */
+function silence(fade = false) {
+  const s = source;
+  const g = sourceGain;
+  source = null;
+  sourceGain = null;
+  if (!s) return;
   try {
-    source?.stop();
+    if (fade && ctx && g) {
+      const t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + 0.35);
+      s.stop(t + 0.4);
+      s.onended = () => g.disconnect();
+      return;
+    }
+    s.stop();
   } catch {
     /* already stopped */
   }
-  source?.disconnect();
-  source = null;
+  s.disconnect();
+  g?.disconnect();
+}
+
+/** A countdown scrolled into or out of view: tick only while one is on screen. */
+function onScrolled() {
+  if (onScreen()) void play();
+  else silence(true);
 }
 
 /** Resume audio (allowed inside a tap or key press) and play if it should. */
@@ -174,8 +205,12 @@ const subscribe = (l: () => void) => {
 
 let mounted = 0;
 
-/** Whether the countdown's ticking is on (not muted), and the switch. */
-export function useTickSound() {
+/**
+ * Whether the countdown's ticking is on (not muted), and the switch. `el` is
+ * the speaker button, inside its countdown: while no button is on screen the
+ * ticking fades out, and it comes back when one scrolls into view.
+ */
+export function useTickSound(el?: RefObject<Element | null>) {
   useEffect(() => {
     if (mounted++ === 0) arm();
     emit(); // the stored choice is only known in the browser
@@ -183,6 +218,23 @@ export function useTickSound() {
       if (--mounted === 0) disarm();
     };
   }, []);
+  useEffect(() => {
+    const node = el?.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    watched++;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) inView.add(node);
+      else inView.delete(node);
+      onScrolled();
+    });
+    io.observe(node);
+    return () => {
+      io.disconnect();
+      watched--;
+      inView.delete(node);
+      onScrolled();
+    };
+  }, [el]);
   return [useSyncExternalStore(subscribe, () => wanted ?? false, () => false), toggleTick] as const;
 }
 
