@@ -203,9 +203,14 @@ const BIN_KINDS: Record<string, { model: Model<Record<string, unknown>>; label: 
 
 const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
 
+/** A video item, or a video submission (older ones have no media_type, so go by the file name, as the admin page does). */
+const isVideo = (kind: string, d: Doc) =>
+  kind === 'video_items' ||
+  (kind === 'submissions' && (d.media_type === 'video' || (!d.media_type && /\.(mp4|mov|webm|m4v|3gp)$/i.test(String(d.storage_path ?? '')))));
+
 /** What the bin list shows for an item: a title, a picture if there is one, and whether it is a video. */
 function summary(kind: string, d: Doc) {
-  const video = kind === 'video_items' || (kind === 'submissions' && d.media_type === 'video');
+  const video = isVideo(kind, d);
   const photos = Array.isArray(d.photo_paths) ? (d.photo_paths as string[]) : [];
   const thumb = video
     ? str(d.poster_path)
@@ -232,7 +237,7 @@ function filesOf(kind: string, d: Doc): { id: string; type: 'image' | 'video' }[
     for (const p of Array.isArray(d.photo_public_ids) ? d.photo_public_ids : []) add(p, 'image');
     add(d.video_public_id, 'video');
   } else {
-    const video = kind === 'video_items' || (kind === 'submissions' && d.media_type === 'video');
+    const video = isVideo(kind, d);
     add(d.public_id, video ? 'video' : 'image');
     add(d.poster_public_id, 'image');
   }
