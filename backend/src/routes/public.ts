@@ -7,6 +7,7 @@ import {
   Submission,
 } from '../models.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
+import { rateLimit, sendError, text } from '../guard.js';
 
 export const publicRouter = Router();
 
@@ -26,12 +27,12 @@ publicRouter.get('/content/:table', async (req, res) => {
       .sort({ [allowedSort]: ascending ? 1 : -1 });
     res.json(docs.map((d) => d.toJSON()));
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load content' });
+    sendError(res, err, 'Failed to load content');
   }
 });
 
 /* ——— Public Visitor Submissions (/contribute) ——— */
-publicRouter.post('/submissions', async (req, res) => {
+publicRouter.post('/submissions', rateLimit('submission', 10, 60 * 60_000), async (req, res) => {
   try {
     const b = req.body ?? {};
     if (!b.type || !b.name || !b.title) {
@@ -39,45 +40,51 @@ publicRouter.post('/submissions', async (req, res) => {
       return;
     }
     const doc = await Submission.create({
-      type: String(b.type),
-      name: String(b.name),
-      contact: String(b.contact ?? ''),
-      title: String(b.title),
-      description: String(b.description ?? ''),
-      year: String(b.year ?? ''),
-      location: String(b.location ?? ''),
+      type: text(b.type, 40),
+      name: text(b.name, 120),
+      contact: text(b.contact, 200),
+      title: text(b.title, 200),
+      description: text(b.description, 4000),
+      year: text(b.year, 20),
+      location: text(b.location, 200),
       credit_name: Boolean(b.credit_name),
-      storage_path: b.storage_path ? String(b.storage_path) : null,
-      public_id: b.public_id ? String(b.public_id) : null,
+      storage_path: b.storage_path && isOurUpload(String(b.storage_path)) ? String(b.storage_path) : null,
+      public_id: b.public_id ? text(b.public_id, 300) : null,
       media_type: b.media_type === 'video' ? 'video' : b.media_type === 'image' ? 'image' : null,
-      language: String(b.language ?? 'en'),
+      language: b.language === 'ml' ? 'ml' : 'en',
       status: 'pending',
     });
-    res.status(201).json(doc.toJSON());
+    // Only confirm it arrived: the submission holds the sender's contact details.
+    res.status(201).json({ id: String(doc._id), status: 'pending' });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Submission failed' });
+    sendError(res, err, 'Submission failed');
   }
 });
 
 /* ——— Christmas Contest (Public + Authenticated Voting) ——— */
+const DEFAULT_CLOSE = '2026-12-24T23:59:00+05:30';
+
+/** The contest's dates, from the admin's settings or the defaults. */
+async function contestSettings() {
+  const doc = await ContestSettings.findOne({ key: 'default' });
+  return {
+    entries_close: String(doc?.entries_close ?? DEFAULT_CLOSE),
+    votes_close: String(doc?.votes_close ?? DEFAULT_CLOSE),
+    results_published: Boolean(doc?.results_published ?? false),
+  };
+}
+
+/** True once `iso` has passed (an unreadable date counts as still open). */
+const hasPassed = (iso: string) => {
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) && Date.now() >= t;
+};
+
 publicRouter.get('/contest/settings', async (_req, res) => {
   try {
-    const doc = await ContestSettings.findOne({ key: 'default' });
-    if (!doc) {
-      res.json({
-        entries_close: '2026-12-24T23:59:00+05:30',
-        votes_close: '2026-12-24T23:59:00+05:30',
-        results_published: false,
-      });
-      return;
-    }
-    res.json({
-      entries_close: doc.entries_close,
-      votes_close: doc.votes_close,
-      results_published: doc.results_published,
-    });
+    res.json(await contestSettings());
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load settings' });
+    sendError(res, err, 'Failed to load settings');
   }
 });
 
@@ -113,34 +120,73 @@ publicRouter.get('/contest/entries', async (_req, res) => {
     list.sort((a, b) => (b.votes as number) - (a.votes as number));
     res.json(list);
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load entries' });
+    sendError(res, err, 'Failed to load entries');
   }
 });
 
-publicRouter.post('/contest/entries', async (req, res) => {
+const MAX_PHOTOS = 3;
+const MAX_ENTRIES_PER_PHONE = 5;
+
+/** A link to a file in this site's own Cloudinary account. */
+function isOurUpload(url: string) {
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
+  const prefix = cloud ? `https://res.cloudinary.com/${cloud}/` : 'https://res.cloudinary.com/';
+  return url.startsWith(prefix) && url.length <= 500;
+}
+
+publicRouter.post('/contest/entries', rateLimit('entry', 5, 60 * 60_000), async (req, res) => {
   try {
+    if (hasPassed((await contestSettings()).entries_close)) {
+      res.status(403).json({ error: 'Entries for the contest have closed.' });
+      return;
+    }
     const b = req.body ?? {};
-    if (!b.category || !b.title || !b.name || !b.phone || !b.place || !Array.isArray(b.photo_paths) || b.photo_paths.length === 0) {
+    const category = b.category === 'tree' || b.category === 'crib' ? b.category : null;
+    const title = text(b.title, 120);
+    const name = text(b.name, 120);
+    const place = text(b.place, 120);
+    const description = text(b.description, 2000) || null;
+    const phone = text(b.phone, 30);
+    const digits = phone.replace(/[\s()+-]/g, '');
+    const photos: string[] = Array.isArray(b.photo_paths) ? b.photo_paths.map((x: unknown) => String(x)) : [];
+    const photoIds: string[] = Array.isArray(b.photo_public_ids) ? b.photo_public_ids.map((x: unknown) => text(x, 300)) : [];
+    const video = b.video_path ? String(b.video_path) : null;
+
+    if (!category || !title || !name || !place || !phone || photos.length === 0) {
       res.status(400).json({ error: 'Missing required contest entry fields.' });
       return;
     }
+    if (!/^\d{7,15}$/.test(digits)) {
+      res.status(400).json({ error: 'Please enter a valid phone number.' });
+      return;
+    }
+    if (photos.length > MAX_PHOTOS || !photos.every(isOurUpload) || (video && !isOurUpload(video))) {
+      res.status(400).json({ error: 'Please upload your photos and video with the form.' });
+      return;
+    }
+    if ((await ContestEntry.countDocuments({ phone })) >= MAX_ENTRIES_PER_PHONE) {
+      res.status(429).json({ error: 'This phone number has already sent the most entries allowed.' });
+      return;
+    }
+
     const doc = await ContestEntry.create({
-      category: b.category,
-      title: String(b.title),
-      description: b.description ? String(b.description) : null,
-      name: String(b.name),
-      phone: String(b.phone),
-      place: String(b.place),
-      photo_paths: b.photo_paths.map(String),
-      photo_public_ids: Array.isArray(b.photo_public_ids) ? b.photo_public_ids.map(String) : [],
-      video_path: b.video_path ? String(b.video_path) : null,
-      video_public_id: b.video_public_id ? String(b.video_public_id) : null,
-      language: String(b.language ?? 'ml'),
+      category,
+      title,
+      description,
+      name,
+      phone,
+      place,
+      photo_paths: photos,
+      photo_public_ids: photoIds.slice(0, MAX_PHOTOS),
+      video_path: video,
+      video_public_id: b.video_public_id ? text(b.video_public_id, 300) : null,
+      language: b.language === 'en' ? 'en' : 'ml',
       status: 'pending',
     });
-    res.status(201).json(doc.toJSON());
+    // Only confirm it arrived: the entry holds the sender's phone number.
+    res.status(201).json({ id: String(doc._id), status: 'pending' });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to submit contest entry' });
+    sendError(res, err, 'Failed to submit contest entry');
   }
 });
 
@@ -153,12 +199,16 @@ publicRouter.get('/contest/my-votes', requireAuth, async (req: AuthRequest, res)
     }
     res.json(out);
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load votes' });
+    sendError(res, err, 'Failed to load votes');
   }
 });
 
-publicRouter.post('/contest/vote', requireAuth, async (req: AuthRequest, res) => {
+publicRouter.post('/contest/vote', rateLimit('vote', 60, 10 * 60_000), requireAuth, async (req: AuthRequest, res) => {
   try {
+    if (hasPassed((await contestSettings()).votes_close)) {
+      res.status(403).json({ error: 'Voting has closed.' });
+      return;
+    }
     const entryId = String(req.body?.entryId ?? '');
     if (!entryId) {
       res.status(400).json({ error: 'entryId is required' });
@@ -176,12 +226,16 @@ publicRouter.post('/contest/vote', requireAuth, async (req: AuthRequest, res) =>
     );
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Vote failed' });
+    sendError(res, err, 'Vote failed');
   }
 });
 
 publicRouter.delete('/contest/vote/:category', requireAuth, async (req: AuthRequest, res) => {
   try {
+    if (hasPassed((await contestSettings()).votes_close)) {
+      res.status(403).json({ error: 'Voting has closed.' });
+      return;
+    }
     const cat = req.params.category;
     if (cat !== 'tree' && cat !== 'crib') {
       res.status(400).json({ error: 'Invalid category' });
@@ -190,6 +244,6 @@ publicRouter.delete('/contest/vote/:category', requireAuth, async (req: AuthRequ
     await ContestVote.deleteOne({ voter_id: req.user!.id, category: cat });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Unvote failed' });
+    sendError(res, err, 'Unvote failed');
   }
 });

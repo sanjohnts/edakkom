@@ -12,6 +12,13 @@ export async function connectDb(): Promise<typeof mongoose> {
   if (!cache.promise) {
     cache.promise = mongoose.connect(uri, { bufferCommands: false });
   }
-  cache.conn = await cache.promise;
+  try {
+    cache.conn = await cache.promise;
+  } catch (err) {
+    // Don't keep a failed attempt: the next request tries again instead of
+    // getting the same error until the server restarts.
+    cache.promise = null;
+    throw err;
+  }
   return cache.conn;
 }

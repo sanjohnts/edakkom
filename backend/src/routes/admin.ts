@@ -7,6 +7,7 @@ import {
   Submission,
 } from '../models.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { sendError } from '../guard.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireAdmin);
@@ -17,7 +18,7 @@ adminRouter.get('/submissions', async (_req, res) => {
     const rows = await Submission.find().sort({ created_at: -1 });
     res.json(rows.map((r) => r.toJSON()));
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load submissions' });
+    sendError(res, err, 'Failed to load submissions');
   }
 });
 
@@ -30,7 +31,7 @@ adminRouter.patch('/submissions/:id', async (req, res) => {
     }
     res.json(updated.toJSON());
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Update failed' });
+    sendError(res, err, 'Update failed');
   }
 });
 
@@ -39,7 +40,7 @@ adminRouter.delete('/submissions/:id', async (req, res) => {
     await Submission.findByIdAndDelete(req.params.id);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Delete failed' });
+    sendError(res, err, 'Delete failed');
   }
 });
 
@@ -57,7 +58,7 @@ adminRouter.get('/content/:table', async (req, res) => {
     const rows = await model.find().sort({ [allowedSort]: ascending ? 1 : -1 });
     res.json(rows.map((r) => r.toJSON()));
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load items' });
+    sendError(res, err, 'Failed to load items');
   }
 });
 
@@ -71,7 +72,7 @@ adminRouter.post('/content/:table', async (req, res) => {
     const created = await model.create(req.body);
     res.status(201).json(created.toJSON());
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Create failed' });
+    sendError(res, err, 'Create failed');
   }
 });
 
@@ -89,7 +90,7 @@ adminRouter.patch('/content/:table/:id', async (req, res) => {
     }
     res.json(updated.toJSON());
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Update failed' });
+    sendError(res, err, 'Update failed');
   }
 });
 
@@ -103,7 +104,7 @@ adminRouter.delete('/content/:table/:id', async (req, res) => {
     await model.findByIdAndDelete(req.params.id);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Delete failed' });
+    sendError(res, err, 'Delete failed');
   }
 });
 
@@ -122,7 +123,7 @@ adminRouter.get('/contest/entries', async (_req, res) => {
       }),
     );
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load contest entries' });
+    sendError(res, err, 'Failed to load contest entries');
   }
 });
 
@@ -146,7 +147,7 @@ adminRouter.patch('/contest/entries/:id', async (req, res) => {
     }
     res.json(updated.toJSON());
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Update failed' });
+    sendError(res, err, 'Update failed');
   }
 });
 
@@ -158,7 +159,7 @@ adminRouter.delete('/contest/entries/:id', async (req, res) => {
     ]);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Delete failed' });
+    sendError(res, err, 'Delete failed');
   }
 });
 
@@ -175,6 +176,6 @@ adminRouter.patch('/contest/settings', async (req, res) => {
       results_published: updated.results_published,
     });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Settings update failed' });
+    sendError(res, err, 'Settings update failed');
   }
 });

@@ -20,6 +20,8 @@ app.use(
     credentials: true,
   }),
 );
+// Vercel sits in front of the app: trust its x-forwarded-for, so rate limits see each visitor's real address.
+app.set('trust proxy', true);
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (_req, res) => {
@@ -31,7 +33,8 @@ app.use(async (_req, res, next) => {
     await connectDb();
     next();
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Database connection failed' });
+    console.error('Database connection failed', err);
+    res.status(503).json({ error: 'The server could not reach the database. Please try again in a minute.' });
   }
 });
 

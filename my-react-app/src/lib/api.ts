@@ -30,11 +30,22 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
   }
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    // The browser's own "Failed to fetch": offline, server down, or the server refused this site.
+    throw new Error('Could not reach the server. Check your internet connection and try again.');
+  }
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: { error?: string; message?: string } | null = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    /* not JSON, such as a hosting error page */
+  }
   if (!res.ok) {
-    throw new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
+    throw new Error(data?.error || data?.message || `Something went wrong on the server (${res.status}). Please try again.`);
   }
   return data as T;
 }
@@ -49,6 +60,7 @@ export async function uploadToCloudinary(
     cloudName: string;
     apiKey: string;
     folder: string;
+    params?: Record<string, string | number>;
   }>('/api/media/sign', {
     method: 'POST',
     body: JSON.stringify({ folder }),
@@ -57,9 +69,10 @@ export async function uploadToCloudinary(
   const form = new FormData();
   form.append('file', file);
   form.append('api_key', sign.apiKey);
-  form.append('timestamp', String(sign.timestamp));
   form.append('signature', sign.signature);
-  form.append('folder', sign.folder);
+  // Send every signed value exactly as the server signed it (folder, timestamp, allowed formats).
+  const signed = sign.params ?? { folder: sign.folder, timestamp: sign.timestamp };
+  for (const [k, v] of Object.entries(signed)) form.append(k, String(v));
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/auto/upload`, {
     method: 'POST',

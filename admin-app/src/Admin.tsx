@@ -625,7 +625,7 @@ export default function Admin() {
         {!hasRealDb ? (
           <div className={`${card} mx-auto max-w-2xl p-8 leading-relaxed`}>
             <p className="headline text-3xl">Connect your backend</p>
-            <p className="mt-3 text-ivory/70">Set <code className="text-lime">VITE_API_URL</code> in <code className="text-lime">admin-app/.env</code> (for example <code className="text-lime">http://localhost:5000</code>), start the backend server, and restart <code className="text-lime">npm run dev</code>.</p>
+            <p className="mt-3 text-ivory/70">Set <code className="text-lime">VITE_API_URL</code> in <code className="text-lime">admin-app/.env</code> (for example <code className="text-lime">http://localhost:5050</code>), start the backend server, and restart <code className="text-lime">npm run dev</code>.</p>
           </div>
         ) : checking ? (
           <p className="text-ivory/55">Checking session…</p>

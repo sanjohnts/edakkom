@@ -2,10 +2,12 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { User } from '../models.js';
 import { requireAuth, signToken, type AuthRequest, type AuthUser } from '../middleware/auth.js';
+import { rateLimit, sendError } from '../guard.js';
 
 export const authRouter = Router();
 
-authRouter.post('/signup', async (req, res) => {
+// At most 5 new accounts per visitor per hour: makes piles of fake voting accounts slower to create.
+authRouter.post('/signup', rateLimit('signup', 5, 60 * 60_000), async (req, res) => {
   try {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const name = String(req.body?.name ?? '').trim();
@@ -14,6 +16,10 @@ authRouter.post('/signup', async (req, res) => {
 
     if (!email || !password || !name) {
       res.status(400).json({ error: 'Name, email, and password are required.' });
+      return;
+    }
+    if (email.length > 200 || name.length > 120 || password.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Please check your name and email address.' });
       return;
     }
     if (password.length < 6) {
@@ -54,11 +60,12 @@ authRouter.post('/signup', async (req, res) => {
     };
     res.status(201).json({ token: signToken(user), user });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Signup failed' });
+    sendError(res, err, 'Signup failed');
   }
 });
 
-authRouter.post('/login', async (req, res) => {
+// At most 10 login attempts per visitor per 15 minutes: slows down password guessing.
+authRouter.post('/login', rateLimit('login', 10, 15 * 60_000), async (req, res) => {
   try {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');
@@ -88,7 +95,7 @@ authRouter.post('/login', async (req, res) => {
     };
     res.json({ token: signToken(user), user });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Login failed' });
+    sendError(res, err, 'Login failed');
   }
 });
 
