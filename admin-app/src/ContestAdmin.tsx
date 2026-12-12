@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getContestSettings, listContestEntries, photoUrl, updateContestEntry, updateContestSettings, videoUrl } from './db';
+import { deleteContestEntry, getContestSettings, listContestEntries, photoUrl, updateContestEntry, updateContestSettings, videoUrl } from './db';
 import { CONTEST_CATEGORIES, categoryLabel, peoplesChoice, type ContestCategory, type ContestEntry, type ContestSettings } from './constants';
 import { GiftBox } from './ContestArt';
 import { card, Chip, danger, Empty, light, Meta, pill, primary, quiet, SectionHead, Tab, timeAgo } from './ui';
@@ -44,6 +44,12 @@ export function ContestAdmin() {
 
   async function setPrize(r: Row, prize: 1 | 2) {
     await update(r.id, { prize: r.prize === prize ? null : prize });
+  }
+
+  function remove(r: Row) {
+    const votes = r.votes ? ` Its ${r.votes} vote${r.votes === 1 ? '' : 's'} come back if you restore it.` : '';
+    if (!window.confirm(`Move “${r.title}” to the bin? It disappears from the contest page.${votes} You can restore it from the Bin for 30 days.`)) return;
+    run(() => deleteContestEntry(r.id));
   }
 
   function togglePublish() {
@@ -187,6 +193,7 @@ export function ContestAdmin() {
                 {r.status === 'pending' && <button disabled={busy} onClick={() => update(r.id, { status: 'approved' })} className={primary}>Approve and show ↗</button>}
                 {r.status !== 'rejected' && <button disabled={busy} onClick={() => update(r.id, { status: 'rejected', prize: null })} className={danger}>Reject</button>}
                 {r.status !== 'pending' && <button disabled={busy} onClick={() => update(r.id, { status: 'pending', prize: null })} className={quiet}>Back to pending</button>}
+                <button disabled={busy} onClick={() => remove(r)} className={`${danger} sm:ml-auto`}>Delete</button>
               </div>
             </div>
           </article>

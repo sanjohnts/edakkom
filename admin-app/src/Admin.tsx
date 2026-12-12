@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { apiFetch, clearToken, getToken, setToken, SITE_URL, type AuthUser } from './api';
 import {
+  deleteSubmission,
   deleteTable,
   hasRealDb,
   insertTable,
@@ -15,6 +16,7 @@ import {
 import { CATEGORIES } from './constants';
 import { ImageEditor } from './ImageEditor';
 import { ContestAdmin } from './ContestAdmin';
+import { Bin } from './Bin';
 import { card, Chip, danger, Empty, field, light, Meta, primary, quiet, SectionHead, Tab, timeAgo } from './ui';
 
 type Field = {
@@ -249,6 +251,18 @@ function Submissions() {
   }
   useEffect(() => void load(), [load]);
 
+  async function remove(r: Submission) {
+    if (!window.confirm(`Move “${r.title}” to the bin? You can restore it from the Bin for 30 days.`)) return;
+    setBusy(true);
+    try {
+      await deleteSubmission(r.id);
+    } catch (x) {
+      alert(x instanceof Error ? x.message : String(x));
+    }
+    setBusy(false);
+    load();
+  }
+
   async function setRowStatus(id: string, s: string) {
     setBusy(true);
     await updateSubmission(id, { status: s });
@@ -363,6 +377,7 @@ function Submissions() {
                   {r.status !== 'approved' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'approved')} className={light}>Approve</button>}
                   {r.status !== 'rejected' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'rejected')} className={danger}>Reject</button>}
                   {r.status !== 'pending' && <button disabled={busy} onClick={() => setRowStatus(r.id, 'pending')} className={quiet}>Back to pending</button>}
+                  <button disabled={busy} onClick={() => remove(r)} className={`${danger} sm:ml-auto`}>Delete</button>
                 </div>
               </div>
             </article>
@@ -447,8 +462,12 @@ function Editor({ cfg }: { cfg: TableConfig }) {
   }
 
   async function remove(r: AnyRow) {
-    if (!r.id || !window.confirm('Delete this item permanently? This cannot be undone.')) return;
-    await deleteTable(cfg.table, r.id, r.public_id, cfg.table === 'video_items' ? 'video' : 'image');
+    if (!r.id || !window.confirm('Move this item to the bin? It disappears from the site, and you can restore it from the Bin for 30 days.')) return;
+    try {
+      await deleteTable(cfg.table, r.id);
+    } catch (x) {
+      alert(x instanceof Error ? x.message : String(x));
+    }
     load();
   }
 
@@ -566,7 +585,12 @@ function Editor({ cfg }: { cfg: TableConfig }) {
 }
 
 /* ——— Shell ——— */
-const SECTIONS = [{ id: 'submissions', title: 'Submissions' }, { id: 'contest', title: '🎄 Christmas contest' }, ...TABLES.map((x) => ({ id: x.table, title: x.title }))];
+const SECTIONS = [
+  { id: 'submissions', title: 'Submissions' },
+  { id: 'contest', title: '🎄 Christmas contest' },
+  ...TABLES.map((x) => ({ id: x.table, title: x.title })),
+  { id: 'bin', title: '🗑 Bin' },
+];
 
 export default function Admin() {
   const [tab, setTab] = useState(() => (typeof window !== 'undefined' && SECTIONS.some((s) => `#${s.id}` === window.location.hash) ? window.location.hash.slice(1) : 'submissions'));
@@ -641,6 +665,8 @@ export default function Admin() {
           <Submissions />
         ) : tab === 'contest' ? (
           <ContestAdmin />
+        ) : tab === 'bin' ? (
+          <Bin />
         ) : (
           <Editor key={tab} cfg={TABLES.find((x) => x.table === tab)!} />
         )}

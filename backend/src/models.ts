@@ -20,6 +20,13 @@ function makeSchema<T>(definition: Record<string, unknown>, extraOpts: Record<st
   return schema;
 }
 
+/**
+ * When an admin deletes something it goes to the bin first: deleted_at is set
+ * and the item is hidden everywhere until it is restored or deleted for good.
+ * Older items have no deleted_at at all, which counts as not deleted.
+ */
+const BIN = { deleted_at: { type: Date, default: null } };
+
 /* ——— Users (Admin & Voter accounts) ——— */
 const userSchema = makeSchema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -31,6 +38,7 @@ export const User = (mongoose.models.User as Model<Record<string, unknown>>) || 
 
 /* ——— Visitor Submissions ——— */
 const submissionSchema = makeSchema({
+  ...BIN,
   type: { type: String, required: true },
   name: { type: String, required: true },
   contact: { type: String, default: '' },
@@ -50,6 +58,7 @@ export const Submission = (mongoose.models.Submission as Model<Record<string, un
 
 /* ——— Content Tables ——— */
 const gallerySchema = makeSchema({
+  ...BIN,
   storage_path: { type: String, required: true },
   public_id: { type: String, default: null },
   title_en: { type: String, required: true },
@@ -66,6 +75,7 @@ const gallerySchema = makeSchema({
 export const GalleryItem = (mongoose.models.GalleryItem as Model<Record<string, unknown>>) || mongoose.model('GalleryItem', gallerySchema);
 
 const videoSchema = makeSchema({
+  ...BIN,
   storage_path: { type: String, required: true },
   public_id: { type: String, default: null },
   poster_path: { type: String, default: null },
@@ -81,6 +91,7 @@ const videoSchema = makeSchema({
 export const VideoItem = (mongoose.models.VideoItem as Model<Record<string, unknown>>) || mongoose.model('VideoItem', videoSchema);
 
 const newsSchema = makeSchema({
+  ...BIN,
   date: { type: String, required: true },
   title_en: { type: String, required: true },
   title_ml: { type: String, default: '' },
@@ -95,6 +106,7 @@ const newsSchema = makeSchema({
 export const NewsPost = (mongoose.models.NewsPost as Model<Record<string, unknown>>) || mongoose.model('NewsPost', newsSchema);
 
 const timelineSchema = makeSchema({
+  ...BIN,
   sort_year: { type: Number, required: true },
   when_label: { type: String, required: true },
   title_en: { type: String, required: true },
@@ -109,6 +121,7 @@ const timelineSchema = makeSchema({
 export const TimelineEvent = (mongoose.models.TimelineEvent as Model<Record<string, unknown>>) || mongoose.model('TimelineEvent', timelineSchema);
 
 const personSchema = makeSchema({
+  ...BIN,
   name: { type: String, required: true },
   role_en: { type: String, default: '' },
   role_ml: { type: String, default: '' },
@@ -131,6 +144,7 @@ export const CONTENT_MODELS: Record<string, Model<Record<string, unknown>>> = {
 
 /* ——— Christmas Contest ——— */
 const contestEntrySchema = makeSchema({
+  ...BIN,
   category: { type: String, enum: ['tree', 'crib'], required: true },
   title: { type: String, required: true },
   description: { type: String, default: null },

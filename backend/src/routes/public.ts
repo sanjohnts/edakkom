@@ -23,7 +23,7 @@ publicRouter.get('/content/:table', async (req, res) => {
     const ascending = req.query.ascending === 'true';
     const allowedSort = ['created_at', 'date', 'sort_year'].includes(orderBy) ? orderBy : 'created_at';
     const docs = await model
-      .find({ published: true })
+      .find({ published: true, deleted_at: null })
       .sort({ [allowedSort]: ascending ? 1 : -1 });
     res.json(docs.map((d) => d.toJSON()));
   } catch (err) {
@@ -98,7 +98,7 @@ async function getVoteCountsMap() {
 publicRouter.get('/contest/entries', async (_req, res) => {
   try {
     const [entries, votesMap] = await Promise.all([
-      ContestEntry.find({ status: 'approved' }).sort({ created_at: -1 }),
+      ContestEntry.find({ status: 'approved', deleted_at: null }).sort({ created_at: -1 }),
       getVoteCountsMap(),
     ]);
     const list = entries.map((e) => {
@@ -215,7 +215,7 @@ publicRouter.post('/contest/vote', rateLimit('vote', 60, 10 * 60_000), requireAu
       return;
     }
     const entry = await ContestEntry.findById(entryId);
-    if (!entry || entry.status !== 'approved') {
+    if (!entry || entry.status !== 'approved' || entry.deleted_at) {
       res.status(404).json({ error: 'Entry not found or not approved' });
       return;
     }
