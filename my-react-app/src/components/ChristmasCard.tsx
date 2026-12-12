@@ -454,7 +454,7 @@ export function ChristmasCard() {
             </div>
 
             {/* The slide's art, in front of the word */}
-            <div className="relative z-10 -mt-16 h-[360px] w-full max-w-[340px] sm:-mt-20 sm:h-[430px] sm:max-w-[400px] lg:absolute lg:top-0 lg:bottom-0 lg:left-1/2 lg:mt-0 lg:h-auto lg:w-[440px] lg:max-w-none lg:-translate-x-1/2 xl:left-[55%]">
+            <div className="relative z-10 mt-1 h-[360px] w-full max-w-[340px] sm:-mt-20 sm:h-[430px] sm:max-w-[400px] lg:absolute lg:top-0 lg:bottom-0 lg:left-1/2 lg:mt-0 lg:h-auto lg:w-[440px] lg:max-w-none lg:-translate-x-1/2 xl:left-[55%]">
               <div key={`a${slide}`} className="xmas-pop absolute inset-0">
                 <SlideArt id={s.id} />
               </div>

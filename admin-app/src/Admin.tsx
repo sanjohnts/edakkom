@@ -621,19 +621,19 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-coal text-ivory">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-coal/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">
-          <a href={SITE_URL} className="flex items-baseline gap-2">
-            <span className="headline text-2xl">Edakkom</span>
-            <span className="rounded-full bg-lime/15 px-2 py-0.5 text-xs text-lime">admin</span>
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">
+          <a href={SITE_URL} className="flex shrink-0 items-baseline gap-2">
+            <span className="headline text-xl min-[360px]:text-2xl">Edakkom</span>
+            <span className="hidden rounded-full bg-lime/15 px-2 py-0.5 text-xs text-lime min-[360px]:inline">admin</span>
           </a>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {user && (
               <>
                 <span className="hidden text-xs text-ivory/50 sm:inline">{user.email}</span>
                 <button type="button" onClick={signOut} className={quiet}>Sign out</button>
               </>
             )}
-            <a href={SITE_URL} target="_blank" rel="noreferrer" className={quiet}>View site ↗</a>
+            <a href={SITE_URL} target="_blank" rel="noreferrer" className={quiet}><span className="hidden sm:inline">View site</span><span className="sm:hidden">Site</span> ↗</a>
           </div>
         </div>
         {ready && (

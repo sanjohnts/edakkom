@@ -31,7 +31,12 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+    res = await fetch(`${API_URL}${path}`, { ...init, headers }).catch(async (e) => {
+      // A server that was asleep can drop the first request: try reading once more.
+      if ((init.method ?? 'GET').toUpperCase() !== 'GET') throw e;
+      await new Promise((r) => setTimeout(r, 1200));
+      return fetch(`${API_URL}${path}`, { ...init, headers });
+    });
   } catch {
     // The browser's own "Failed to fetch": offline, server down, or the server refused this site.
     throw new Error('Could not reach the server. Check your internet connection and try again.');

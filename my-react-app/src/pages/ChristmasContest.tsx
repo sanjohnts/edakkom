@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useLocation } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { apiFetch, isBackendConnected, MAX_UPLOAD_MB, publicPhotoUrl, publicVideoUrl, setToken, type AuthUser } from '../lib/api';
+import { apiFetch, AUTH_EVENT, isBackendConnected, MAX_UPLOAD_MB, publicPhotoUrl, publicVideoUrl, setToken, type AuthUser } from '../lib/api';
 import { CONTACT } from '../data/site';
 import { CONTEST, CONTEST_CATEGORIES, PRIZES, categoryLabel, type ContestCategory } from '../data/contest';
 import {
@@ -65,7 +65,13 @@ export default function ChristmasContest() {
     void refresh();
     setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
+    // Signing in or out from the header updates the votes shown here.
+    const onAuth = () => void refresh();
+    window.addEventListener(AUTH_EVENT, onAuth);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener(AUTH_EVENT, onAuth);
+    };
   }, [refresh]);
 
   // Links such as /christmas-contest#enter land on that section.
@@ -144,8 +150,8 @@ export default function ChristmasContest() {
         <Container className="grid gap-5 md:grid-cols-2">
           {CONTEST_CATEGORIES.map((c) => (
             <div key={c.id} className="rounded-[var(--radius-card)] bg-paper p-6 sm:p-8">
-              <div className="flex items-end justify-between gap-4">
-                <div>
+              <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
                   <h2 className="headline text-3xl">{t(c.label)}</h2>
                   <p className="mt-1 text-ink-soft">{t({ en: 'A surprise gift for every winner', ml: 'ഓരോ വിജയിക്കും ഒരു സർപ്രൈസ് സമ്മാനം' })}</p>
                 </div>

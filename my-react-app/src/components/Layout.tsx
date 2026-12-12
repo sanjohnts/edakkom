@@ -5,7 +5,7 @@ import { CONTACT, NAV, instagramUrl } from '../data/site';
 import { ArrowDot, Container, Pill } from './ui';
 import { AdArea } from './AdArea';
 import { Partners } from './Partners';
-import { GoogleLogin } from './GoogleLogin';
+import { Account } from './Account';
 import { NewYearWelcome } from './NewYearWelcome';
 
 const PRIMARY: { path: string; label: L }[] = [
@@ -20,7 +20,7 @@ function Wordmark({ light }: { light?: boolean }) {
   const { lang } = useLang();
   return (
     <Link to="/" className={`focus-ring flex items-baseline gap-2 ${light ? 'text-ivory' : 'text-ink'}`} aria-label="edakkom.com home">
-      <span className="font-serif text-[1.65rem] leading-none tracking-tight" style={{ fontFamily: 'Playfair Display, serif' }}>
+      <span className="font-serif text-[1.4rem] leading-none min-[360px]:text-[1.65rem] tracking-tight" style={{ fontFamily: 'Playfair Display, serif' }}>
         Edakkom
       </span>
       {lang === 'ml' && <span className="hidden text-sm opacity-70 sm:inline" style={{ fontFamily: 'Noto Serif Malayalam, serif' }}>എടക്കോം</span>}
@@ -37,7 +37,7 @@ function LangToggle({ light }: { light?: boolean }) {
           key={l}
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`min-w-10 rounded-full px-2.5 py-2 transition-colors ${lang === l ? (light ? 'bg-ivory text-coal' : 'bg-coal text-ivory') : 'opacity-75 hover:opacity-100'}`}
+          className={`min-w-9 rounded-full px-2 py-2 transition-colors min-[360px]:min-w-10 min-[360px]:px-2.5 ${lang === l ? (light ? 'bg-ivory text-coal' : 'bg-coal text-ivory') : 'opacity-75 hover:opacity-100'}`}
         >
           {l === 'ml' ? 'മല' : 'EN'}
         </button>
@@ -61,7 +61,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
       <div
         // The blur behind the header is redrawn on every scroll frame, so only
         // large screens get it; phones get a near-solid background instead.
-        className={`mx-auto flex h-16 max-w-[1480px] items-center justify-between gap-3 rounded-full px-4 transition-[background-color,box-shadow] duration-300 sm:px-6 ${
+        className={`mx-auto flex h-16 max-w-[1480px] items-center justify-between gap-2 rounded-full px-3 transition-[background-color,box-shadow] duration-300 min-[360px]:gap-3 min-[360px]:px-4 sm:px-6 ${
           scrolled ? 'bg-bone/95 shadow-[0_8px_30px_-12px_rgba(24,26,16,0.25)] lg:bg-bone/85 lg:backdrop-blur-md' : 'bg-transparent'
         }`}
       >
@@ -83,14 +83,14 @@ function Header({ onMenu }: { onMenu: () => void }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 min-[360px]:gap-2">
           <span className="hidden md:block">
             <Pill to="/contribute" tone={light ? 'outline-light' : 'outline'} className="!py-1 !pl-4 !text-sm">
               {t({ en: 'Share a memory', ml: 'ഓർമ പങ്കുവെക്കൂ' })}
             </Pill>
           </span>
           <LangToggle light={light} />
-          <GoogleLogin light={light} />
+          <Account light={light} />
           <button
             onClick={onMenu}
             aria-label="Open menu"

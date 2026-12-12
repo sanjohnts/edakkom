@@ -36,7 +36,7 @@ export default function Gallery() {
   );
 
   const chip = (active: boolean) =>
-    `label shrink-0 rounded-full border px-3.5 py-2 transition-colors ${active ? 'border-ink bg-ink text-bone' : 'border-ink/20 hover:border-ink'}`;
+    `label shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 transition-colors ${active ? 'border-ink bg-ink text-bone' : 'border-ink/20 hover:border-ink'}`;
 
   return (
     <>
@@ -67,7 +67,7 @@ export default function Gallery() {
                 );
               })}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto">
               {([
                 ['all', { en: 'Any era', ml: 'എല്ലാ കാലവും' }],
                 ['old', { en: 'Historical', ml: 'പഴയത്' }],
