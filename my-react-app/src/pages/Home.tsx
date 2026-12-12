@@ -12,7 +12,7 @@ import { BeforeAfter, CardGrid, LimeCta, PhotoCarousel, SectionHead, SplitPanel,
 import { AdArea } from '../components/AdArea';
 import { WeatherCard, WeatherChip } from '../components/Weather';
 import { Reels } from '../components/Reels';
-import { ChristmasChip, HeroDecor } from '../components/Christmas';
+import { ChristmasChip, HeroCountdown, HeroDecor } from '../components/Christmas';
 import { ChristmasCard } from '../components/ChristmasCard';
 
 function HeroDisplay() {
@@ -133,6 +133,7 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-r from-coal/75 via-coal/35 to-coal/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-coal/85 via-coal/30 to-coal/40 sm:from-coal/60 sm:via-transparent" />
           <HeroDecor />
+          <HeroCountdown />
           <Container className="relative z-[2] pt-28 pb-10 sm:pb-14">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <p className="label text-ivory/80">{t({ en: 'Kannur · Taliparamba · PIN 670581', ml: 'കണ്ണൂർ · തളിപ്പറമ്പ് · 670581' })}</p>

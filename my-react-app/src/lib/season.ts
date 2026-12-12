@@ -31,6 +31,34 @@ export function daysToChristmas(now: Date) {
   return Math.round((Date.UTC(year, 11, 25) - today) / 86_400_000);
 }
 
+/** Midnight starting this season's 25 December, in the visitor's own time zone. */
+export function christmasStart(now: Date) {
+  const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  return new Date(year, 11, 25).getTime();
+}
+
+/**
+ * Milliseconds from now to Christmas, updated every second until it reaches
+ * zero. `start` is the date useChristmas gave, so it only runs in the browser.
+ */
+export function useChristmasCountdown(start: Date) {
+  const [now, setNow] = useState(() => start.getTime());
+  const ms = christmasStart(start) - now;
+  const running = ms > 0;
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
+  return { ms, now: new Date(now) };
+}
+
+/** Days, hours, minutes and seconds in `ms`. */
+export function splitTime(ms: number): [number, number, number, number] {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(s / 86_400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
+}
+
 /** New Year on the site: 31 December to 7 January. */
 export function isNewYearSeason(d: Date) {
   return (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() <= 7);

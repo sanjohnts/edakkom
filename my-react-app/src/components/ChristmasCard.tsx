@@ -2,9 +2,9 @@ import '@fontsource/yellowtail/latin-400.css';
 import { useEffect, useId, useMemo, useState, type CSSProperties, type FocusEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
-import { daysToChristmas, useChristmas } from '../lib/season';
+import { daysToChristmas, splitTime, useChristmas, useChristmasCountdown } from '../lib/season';
 import { Container } from './ui';
-import { BowShape, GOLD, Gift, HangingWreath, Lantern, f, random, starPoints, tier } from './Christmas';
+import { BowShape, GOLD, Gift, HangingWreath, Lantern, TickButton, f, random, starPoints, tier } from './Christmas';
 
 /*
  * The homepage's "Christmas in Edakkom" card (1 December – 6 January).
@@ -52,12 +52,50 @@ const SLIDES: Slide[] = [
   },
 ];
 
-function countdown(now: Date): L {
-  const days = daysToChristmas(now);
-  if (days > 1) return { en: `${days} days to Christmas`, ml: `ക്രിസ്മസിന് ഇനി ${days} ദിവസം` };
-  if (days === 1) return { en: 'Christmas Eve', ml: 'ക്രിസ്മസ് തലേന്ന്' };
-  if (days === 0) return { en: 'Today is Christmas', ml: 'ഇന്ന് ക്രിസ്മസ്' };
-  return { en: 'Merry Christmas & a happy new year', ml: 'ക്രിസ്മസ് — പുതുവത്സര ആശംസകൾ' };
+function afterChristmas(now: Date): L {
+  return daysToChristmas(now) === 0
+    ? { en: 'Today is Christmas', ml: 'ഇന്ന് ക്രിസ്മസ്' }
+    : { en: 'Merry Christmas & a happy new year', ml: 'ക്രിസ്മസ് — പുതുവത്സര ആശംസകൾ' };
+}
+
+const UNITS: L[] = [
+  { en: 'Days', ml: 'ദിവസം' },
+  { en: 'Hours', ml: 'മണിക്കൂർ' },
+  { en: 'Mins', ml: 'മിനിറ്റ്' },
+  { en: 'Secs', ml: 'സെക്കൻഡ്' },
+];
+
+/**
+ * A live clock to midnight on 25 December, in the visitor's own time zone.
+ * It keeps its own once-a-second state so only the clock re-renders, not the
+ * whole card. From Christmas Day on it shows a greeting instead.
+ */
+function ChristmasCountdown({ start }: { start: Date }) {
+  const { t } = useLang();
+  const { ms, now } = useChristmasCountdown(start);
+  if (ms <= 0) return <p className="label text-white/85">✦ {t(afterChristmas(now))}</p>;
+  const parts = splitTime(ms);
+  const spoken = t({
+    en: `${parts[0]} days, ${parts[1]} hours and ${parts[2]} minutes to Christmas`,
+    ml: `ക്രിസ്മസിന് ഇനി ${parts[0]} ദിവസം, ${parts[1]} മണിക്കൂർ, ${parts[2]} മിനിറ്റ്`,
+  });
+
+  return (
+    <div role="timer" aria-label={spoken} className="flex flex-col items-center lg:items-end">
+      <div className="flex items-center gap-1.5">
+        <p aria-hidden className="label text-white/85">✦ {t({ en: 'Christmas in', ml: 'ക്രിസ്മസിന് ഇനി' })}</p>
+        <TickButton className="-my-2" />
+      </div>
+      <ol aria-hidden className="mt-3 flex gap-1">
+        {UNITS.map((u, i) => (
+          <li key={u.en} className="flex w-16 flex-col items-center rounded-lg border border-white/25 bg-white/10 py-2 backdrop-blur-[2px]">
+            <span className="headline text-[1.7rem] leading-none tabular-nums">{String(parts[i]).padStart(2, '0')}</span>
+            <span className="mt-1.5 text-[0.6rem] whitespace-nowrap tracking-[0.08em] text-white/75 uppercase">{t(u)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
 
 /* ——— Background: pine forest and snow ——— */
@@ -399,7 +437,10 @@ export function ChristmasCard() {
 
           <h2 className="sr-only">{t({ en: 'Christmas in Edakkom', ml: 'എടക്കോമിലെ ക്രിസ്മസ്' })}</h2>
           <div className="relative flex flex-col items-center px-6 pt-9 pb-8 text-center sm:px-10 lg:block lg:h-[640px] lg:p-0 lg:text-left">
-            <p className="label text-white/85 lg:absolute lg:top-9 lg:left-[5%]">✦ {t(countdown(today))}</p>
+            {/* Top-right on wide screens: the slide's kicker and script word fill the top left. */}
+            <div className="relative z-20 lg:absolute lg:top-9 lg:right-[4%]">
+              <ChristmasCountdown start={today} />
+            </div>
 
             {/* Kicker and the big script word, behind the art */}
             {/* On wide screens the word sits a little left of centre and the art a little right, as the tree's star clears the kicker. */}

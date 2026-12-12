@@ -424,6 +424,19 @@ html[lang="ml"] .prose-edakkom li {
 .xmas-progress {
   animation: xmas-progress 7s linear both;
 }
+/* The speaker's sound waves pulse once a second while the countdown ticks. */
+@keyframes xmas-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.xmas-pulse {
+  animation: xmas-pulse 1s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .lantern,
   .lantern-glow,
@@ -437,6 +450,7 @@ html[lang="ml"] .prose-edakkom li {
   .xmas-pop,
   .xmas-rise,
   .xmas-bob,
+  .xmas-pulse,
   .star-rays,
   .xmas-progress {
     animation: none;

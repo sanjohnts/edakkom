@@ -10,7 +10,8 @@ export const app = express();
 
 const origins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
   .split(',')
-  .map((s) => s.trim())
+  // Tolerate quotes, spaces and trailing slashes pasted into the env value.
+  .map((s) => s.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(

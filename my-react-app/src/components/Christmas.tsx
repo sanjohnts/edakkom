@@ -1,6 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useLang } from '../lib/i18n';
-import { useChristmas, useNewYear } from '../lib/season';
+import { splitTime, useChristmas, useChristmasCountdown, useNewYear } from '../lib/season';
+import { Container } from './ui';
+import { useTickSound } from '../lib/tick';
 
 /*
  * Christmas decorations, shown from 1 December to 6 January (see useChristmas):
@@ -405,6 +408,100 @@ export function HeroDecor() {
       <Lantern tone="ivory" drop="clamp(110px, 16vh, 170px)" duration={7.1} delay={3} className="absolute right-[31%] hidden w-[56px] sm:block" />
       {/* Strung just below the floating header (64px tall), so no bulb sits on a button. */}
       <FairyLights y={74} sag={30} span={380} wire="#141710" />
+    </div>
+  );
+}
+
+/** Speaker button for the countdown's ticking: on by default, tap to mute. */
+export function TickButton({ className = '' }: { className?: string }) {
+  const { t } = useLang();
+  const [on, toggle] = useTickSound();
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      data-tick-button
+      aria-pressed={on}
+      aria-label={t({ en: 'Countdown ticking sound', ml: 'കൗണ്ട്ഡൗൺ ശബ്ദം' })}
+      title={on ? t({ en: 'Mute the ticking', ml: 'ശബ്ദം നിർത്തൂ' }) : t({ en: 'Turn the ticking on', ml: 'കൗണ്ട്ഡൗൺ ശബ്ദം കേൾക്കൂ' })}
+      className={`grid size-8 shrink-0 place-items-center rounded-full transition-colors ${on ? 'bg-[#f6d68a] text-[#5a1a10]' : 'text-current hover:bg-white/15'} ${className}`}
+    >
+      <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+        {on ? (
+          <path className="xmas-pulse" d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11" />
+        ) : (
+          <path d="M16 9.5l5 5M21 9.5l-5 5" />
+        )}
+      </svg>
+    </button>
+  );
+}
+
+/**
+ * A slim countdown banner across the top of the home hero, just below the
+ * fairy lights: "Christmas in 12d 02h 27m 21s" and a link to the contest.
+ * Shown from 1 December until Christmas Day starts; the hero's chip carries
+ * the greeting after that.
+ */
+export function HeroCountdown() {
+  const christmas = useChristmas();
+  if (!christmas) return null;
+  return <HeroCountdownBar start={christmas} />;
+}
+
+function HeroCountdownBar({ start }: { start: Date }) {
+  const { t } = useLang();
+  const { ms } = useChristmasCountdown(start);
+  if (ms <= 0) return null;
+  const [d, h, m, sec] = splitTime(ms);
+  const units = [
+    [d, t({ en: 'd', ml: 'ദി' })],
+    [h, t({ en: 'h', ml: 'മ' })],
+    [m, t({ en: 'm', ml: 'മി' })],
+    [sec, t({ en: 's', ml: 'സെ' })],
+  ] as const;
+  const contest = t({ en: 'Enter the Christmas contest', ml: 'ക്രിസ്മസ് മത്സരത്തിൽ പങ്കെടുക്കൂ' });
+
+  return (
+    // In the hero's flex column, before its content: mb-auto keeps it at the top,
+    // and on short screens the hero grows instead of the two overlapping. The
+    // content after it no longer needs its own room for the header.
+    <div className="lantern-in relative z-[2] mb-auto pt-[120px] sm:pt-[136px] [&+*]:!pt-8">
+      <Container>
+        <div className="glass inline-flex items-center gap-3 rounded-full py-1.5 pr-1.5 pl-4 text-ivory sm:gap-4">
+          <div
+            role="timer"
+            aria-label={t({
+              en: `${d} days, ${h} hours and ${m} minutes to Christmas`,
+              ml: `ക്രിസ്മസിന് ഇനി ${d} ദിവസം, ${h} മണിക്കൂർ, ${m} മിനിറ്റ്`,
+            })}
+            className="flex items-center gap-2.5 sm:gap-3"
+          >
+            <span aria-hidden className="label whitespace-nowrap text-ivory/80">
+              <span className="text-[#f6d68a]">✦</span>
+              <span className="hidden sm:inline"> {t({ en: 'Christmas in', ml: 'ക്രിസ്മസിന് ഇനി' })}</span>
+            </span>
+            <span aria-hidden className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
+              {units.map(([n, u], i) => (
+                <span key={i}>
+                  <span className="headline text-[1.15rem] sm:text-[1.3rem]">{String(n).padStart(2, '0')}</span>
+                  <span className="ml-0.5 text-[0.7rem] text-ivory/65">{u}</span>
+                </span>
+              ))}
+            </span>
+          </div>
+          <TickButton className="-mx-1" />
+          <Link
+            to="/christmas-contest"
+            aria-label={contest}
+            className="inline-flex items-center gap-2 rounded-full bg-[#b3141e] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#9a0f18] sm:px-4"
+          >
+            <span className="hidden sm:inline">{t({ en: 'Christmas contest', ml: 'ക്രിസ്മസ് മത്സരം' })}</span>
+            <span aria-hidden>→</span>
+          </Link>
+        </div>
+      </Container>
     </div>
   );
 }
