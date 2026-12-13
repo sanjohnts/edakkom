@@ -9,6 +9,7 @@ import { Account } from './Account';
 import { NewYearWelcome } from './NewYearWelcome';
 import { InstallApp } from './InstallApp';
 import { InstallPopup } from './InstallPopup';
+import { FunVideoPopup } from './FunVideoPopup';
 
 const PRIMARY: { path: string; label: L }[] = [
   { path: '/history', label: { en: 'History', ml: 'ചരിത്രം' } },
@@ -270,6 +271,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <Footer />
       <NewYearWelcome />
       <InstallPopup />
+      <FunVideoPopup />
     </>
   );
 }
