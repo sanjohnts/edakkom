@@ -7,6 +7,7 @@ import { AdArea } from './AdArea';
 import { Partners } from './Partners';
 import { Account } from './Account';
 import { NewYearWelcome } from './NewYearWelcome';
+import { InstallApp } from './InstallApp';
 
 const PRIMARY: { path: string; label: L }[] = [
   { path: '/history', label: { en: 'History', ml: 'ചരിത്രം' } },
@@ -151,6 +152,7 @@ function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
           ))}
         </ul>
         <div className="p-4">
+          <InstallApp className="mb-3" />
           <Link to="/contribute" onClick={onClose} className="group relative block overflow-hidden rounded-2xl text-ivory">
             <img src="/images/thumb/karkidaka-theyyam-paddy.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
             <span className="absolute inset-0 bg-gradient-to-r from-coal/85 to-coal/30" />
@@ -195,6 +197,7 @@ function Footer() {
               })}
             </p>
             <Pill to="/contribute" className="mt-7">{t({ en: 'Share a memory', ml: 'ഓർമ പങ്കുവെക്കൂ' })}</Pill>
+            <InstallApp className="mt-4" />
             {CONTACT.instagram && (
               <a
                 href={instagramUrl(CONTACT.instagram)}

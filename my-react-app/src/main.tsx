@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { LangProvider } from './lib/i18n';
 import App, { preloadPages } from './App';
+import { setupInstall } from './lib/install';
 // Self-hosted fonts (only the weights the design uses). Each file covers one
 // script, so a Malayalam page never downloads the Cyrillic or Greek parts.
 import '@fontsource/inter/400.css';
@@ -14,6 +15,9 @@ import '@fontsource/noto-serif-malayalam/500.css';
 import '@fontsource/playfair-display/400.css';
 import '@fontsource/playfair-display/400-italic.css';
 import './index.css';
+
+// Listen for the browser's install offer and register the service worker.
+setupInstall();
 
 const container = document.getElementById('root')!;
 const app = (
