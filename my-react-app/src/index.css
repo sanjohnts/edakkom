@@ -562,3 +562,11 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .ny-fade-in, .ny-pop, .ny-year { animation: none; }
 }
+
+/* One-time "Get the app" sheet on phones (InstallPopup.tsx). */
+@keyframes install-sheet-in {
+  from { transform: translateY(120%); }
+  to { transform: translateY(0); }
+}
+.install-sheet-in { animation: install-sheet-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .install-sheet-in { animation: none; } }
