@@ -22,6 +22,8 @@ export function FunVideoPopup() {
   const [open, setOpen] = useState(false);
   const [canClose, setCanClose] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [src, setSrc] = useState(SRC);
+  const [needsPick, setNeedsPick] = useState(false); // preview with no site video: let the viewer choose one
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -36,7 +38,16 @@ export function FunVideoPopup() {
     fetch(SRC, { method: 'HEAD' })
       .then((r) => {
         const type = r.headers.get('content-type') ?? '';
-        if (cancelled || !r.ok || !type.startsWith('video/')) return;
+        if (cancelled) return;
+        if (!r.ok || !type.startsWith('video/')) {
+          // No site video. With ?fun=1, open anyway and let the viewer pick a
+          // video from their own device (it plays only in their browser).
+          if (preview) {
+            setNeedsPick(true);
+            setOpen(true);
+          }
+          return;
+        }
         setOpen(true);
         try {
           if (!preview) localStorage.setItem(KEY, '1');
@@ -72,9 +83,28 @@ export function FunVideoPopup() {
   return (
     <div className="fixed inset-0 z-[65] flex items-center justify-center bg-coal/85 p-4" role="dialog" aria-modal="true" aria-label="Video">
       <div className="install-sheet-in relative w-full max-w-[360px]">
+        {needsPick ? (
+          <label className="flex aspect-[9/16] w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-ivory/40 bg-black/40 p-6 text-center text-ivory">
+            <span className="text-4xl">🎬</span>
+            <span className="text-base font-medium">{t({ en: 'Choose a video', ml: 'ഒരു വീഡിയോ തിരഞ്ഞെടുക്കൂ' })}</span>
+            <span className="text-xs text-ivory/70">{t({ en: 'Plays only on this device — nothing is uploaded.', ml: 'ഈ ഉപകരണത്തിൽ മാത്രം — ഒന്നും അപ്‌ലോഡ് ചെയ്യില്ല.' })}</span>
+            <input
+              type="file"
+              accept="video/*"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                setSrc(URL.createObjectURL(f));
+                setNeedsPick(false);
+                setCanClose(false);
+              }}
+            />
+          </label>
+        ) : (
         <video
           ref={video}
-          src={SRC}
+          src={src}
           autoPlay
           muted={muted}
           playsInline
@@ -82,7 +112,8 @@ export function FunVideoPopup() {
           onError={() => setCanClose(true)}
           className="aspect-[9/16] w-full rounded-[var(--radius-card)] bg-black object-cover shadow-2xl"
         />
-        {muted && (
+        )}
+        {muted && !needsPick && (
           <button
             type="button"
             onClick={() => {
@@ -94,7 +125,7 @@ export function FunVideoPopup() {
             🔊 {t({ en: 'Tap for sound', ml: 'ശബ്ദത്തിന് ടാപ്പ് ചെയ്യൂ' })}
           </button>
         )}
-        {canClose ? (
+        {canClose || needsPick ? (
           <button
             type="button"
             onClick={() => setOpen(false)}
