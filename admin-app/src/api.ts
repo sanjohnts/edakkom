@@ -29,13 +29,15 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
   }
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
+  // Never reuse a saved reply: www and admin share the browser's cache, and a reply saved by one is refused on the other (CORS).
+  const options: RequestInit = { cache: 'no-store', ...init, headers };
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...init, headers }).catch(async (e) => {
+    res = await fetch(`${API_URL}${path}`, options).catch(async (e) => {
       // A server that was asleep can drop the first request: try reading once more.
       if ((init.method ?? 'GET').toUpperCase() !== 'GET') throw e;
       await new Promise((r) => setTimeout(r, 1200));
-      return fetch(`${API_URL}${path}`, { ...init, headers });
+      return fetch(`${API_URL}${path}`, options);
     });
   } catch {
     // The browser's own "Failed to fetch": offline, server down, or the server refused this site.

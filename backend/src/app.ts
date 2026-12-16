@@ -22,6 +22,13 @@ app.use(
 );
 // Vercel sits in front of the app: trust its x-forwarded-for, so rate limits see each visitor's real address.
 app.set('trust proxy', true);
+// Replies name the one site allowed to read them, so browsers must not save them:
+// www and admin share a cache, and a 304 would bring back the other site's permission.
+app.set('etag', false);
+app.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (_req, res) => {
