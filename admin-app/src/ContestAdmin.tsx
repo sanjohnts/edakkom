@@ -15,16 +15,24 @@ export function ContestAdmin() {
   const [status, setStatus] = useState<ContestEntry['status']>('pending');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // Loading failures are kept apart: until the first load works, "0 entries" would be wrong.
+  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loadErr, setLoadErr] = useState('');
   const [big, setBig] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [e, s] = await Promise.all([listContestEntries(), getContestSettings()]);
       setRows((e as Row[]) ?? []);
       setSettings((s as ContestSettings | null) ?? null);
+      setLoaded(true);
+      setLoadErr('');
     } catch (x) {
-      setErr(x instanceof Error ? x.message : String(x));
+      setLoadErr(x instanceof Error ? x.message : String(x));
     }
+    setLoading(false);
   }, []);
   useEffect(() => void load(), [load]);
 
@@ -68,7 +76,7 @@ export function ContestAdmin() {
     <div className="flex items-center gap-3">
       <GiftBox colour={colour} className="size-9 shrink-0" />
       <p className="text-sm text-white/75">
-        {label}: {r ? <><strong className="font-medium text-white">{r.title}</strong> · {r.name}{extra}</> : <span className="text-white/50">not picked yet</span>}
+        {label}: {r ? <><strong className="font-medium text-white">{r.title}</strong> · {r.name}{extra}</> : <span className="text-white/50">{loaded ? 'not picked yet' : '…'}</span>}
       </p>
     </div>
   );
@@ -77,7 +85,7 @@ export function ContestAdmin() {
     <div>
       <SectionHead
         title="Christmas contest"
-        stats={[
+        stats={!loaded ? [] : [
           ['Entries', rows.length],
           ['Waiting', rows.filter((r) => r.status === 'pending').length],
           ['Votes', approved.reduce((n, r) => n + r.votes, 0)],
@@ -91,7 +99,7 @@ export function ContestAdmin() {
           <div>
             <p className="xmas-script text-4xl text-[#ffd98a]">Results</p>
             <p className="mt-1 text-sm text-white/75">
-              {settings?.results_published ? 'Published: winners are showing on the contest page.' : 'Not published yet: only you can see this.'}
+              {!loaded ? 'Not loaded yet.' : settings?.results_published ? 'Published: winners are showing on the contest page.' : 'Not published yet: only you can see this.'}
             </p>
           </div>
           {settings && (
@@ -128,14 +136,22 @@ export function ContestAdmin() {
         ))}
         <span className="mx-2 h-6 w-px bg-white/15" />
         {(['pending', 'approved', 'rejected'] as const).map((s) => (
-          <Tab key={s} on={status === s} onClick={() => setStatus(s)} n={count(s)}>
+          <Tab key={s} on={status === s} onClick={() => setStatus(s)} n={loaded ? count(s) : undefined}>
             {s[0].toUpperCase() + s.slice(1)}
           </Tab>
         ))}
       </div>
       {err && <p className="mt-4 rounded-2xl bg-[#f3a28c]/10 p-4 text-sm text-[#f3a28c]">{err}</p>}
 
-      {shown.length === 0 && <Empty>{status === 'pending' ? 'No entries waiting. New entries show up here.' : 'Nothing here.'}</Empty>}
+      {loadErr && (
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f3a28c]/10 p-4">
+          <p className="text-sm text-[#f3a28c]">{loadErr}{loaded ? ' The list below may be out of date.' : ''}</p>
+          <button disabled={loading} onClick={() => void load()} className={light}>{loading ? 'Trying…' : 'Try again'}</button>
+        </div>
+      )}
+      {!loaded && !loadErr && <Empty>Loading entries…</Empty>}
+
+      {loaded && shown.length === 0 && <Empty>{status === 'pending' ? 'No entries waiting. New entries show up here.' : 'Nothing here.'}</Empty>}
       <div className="mt-6 space-y-5">
         {shown.map((r) => (
           <article key={r.id} className={`${card} grid gap-6 p-5 md:grid-cols-[260px_1fr] md:p-6 ${r.prize ? 'ring-[#e2a93a]/60' : ''}`}>
