@@ -250,16 +250,29 @@ function Winners({ entries }: { entries: PublicEntry[] }) {
 /* ——— Entries and voting ——— */
 function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { entries: PublicEntry[]; loaded: boolean; myVotes: MyVotes; voter: Voter | null; votingOpen: boolean; onChange: () => Promise<void> }) {
   const { t } = useLang();
-  const [cat, setCat] = useState<ContestCategory>('tree');
+  const [picked, setCat] = useState<ContestCategory | null>(null);
+  // Until the visitor picks a category, show the first one that has entries.
+  const cat: ContestCategory = picked ?? CONTEST_CATEGORIES.find((c) => entries.some((e) => e.category === c.id))?.id ?? 'tree';
   const [open, setOpen] = useState<PublicEntry | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup');
   const [authBusy, setAuthBusy] = useState(false);
   const [authErr, setAuthErr] = useState('');
   const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
   const list = entries.filter((e) => e.category === cat);
+
+  function closeAuth() {
+    setAuthOpen(false);
+    setAuthErr('');
+    setPendingEntryId(null); // a later sign-in must not cast this vote by surprise
+  }
+
+  function voteFailed(x: unknown) {
+    const m = x instanceof Error ? x.message : '';
+    setMsg(/closed/i.test(m) ? t({ en: 'Voting has closed.', ml: 'വോട്ടെടുപ്പ് അവസാനിച്ചു.' }) : m || t({ en: 'Your vote did not go through. Please try again.', ml: 'വോട്ട് രേഖപ്പെടുത്താനായില്ല. വീണ്ടും ശ്രമിക്കൂ.' }));
+  }
 
   async function submitAuth(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -275,11 +288,10 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
         { method: 'POST', body: JSON.stringify(authMode === 'login' ? { email, password } : { name, email, password }) },
       );
       setToken(res.token);
-      setAuthOpen(false);
-      if (pendingEntryId) {
-        await castVote(pendingEntryId);
-        setPendingEntryId(null);
-      }
+      const entryId = pendingEntryId;
+      closeAuth();
+      // Signed in by now: a failed vote is shown on the page, not in the closed sign-in box.
+      if (entryId) await castVote(entryId).catch(voteFailed);
       await onChange();
     } catch (x) {
       setAuthErr(x instanceof Error ? x.message : String(x));
@@ -302,8 +314,7 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
       else await castVote(e.id);
       await onChange();
     } catch (x) {
-      const m = x instanceof Error ? x.message : '';
-      setMsg(/closed/i.test(m) ? t({ en: 'Voting has closed.', ml: 'വോട്ടെടുപ്പ് അവസാനിച്ചു.' }) : m || t({ en: 'Your vote did not go through. Please try again.', ml: 'വോട്ട് രേഖപ്പെടുത്താനായില്ല. വീണ്ടും ശ്രമിക്കൂ.' }));
+      voteFailed(x);
     }
     setBusy(null);
   }
@@ -351,11 +362,11 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
               )
             )}
             {authOpen && (
-              <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+              <div role="dialog" aria-modal="true" className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4">
                 <div className="w-full max-w-md rounded-3xl bg-paper p-6 text-ink shadow-2xl">
                   <div className="flex items-center justify-between">
                     <h3 className="headline text-2xl">{authMode === 'login' ? t({ en: 'Sign in to vote', ml: 'സൈൻ ഇൻ ചെയ്യൂ' }) : t({ en: 'Create account', ml: 'അക്കൗണ്ട് തുടങ്ങൂ' })}</h3>
-                    <button type="button" onClick={() => setAuthOpen(false)} className="text-sm text-ink-soft hover:text-ink">✕</button>
+                    <button type="button" onClick={closeAuth} aria-label={t({ en: 'Close', ml: 'അടയ്ക്കൂ' })} className="text-sm text-ink-soft hover:text-ink">✕</button>
                   </div>
                   <form onSubmit={submitAuth} className="mt-4 space-y-3">
                     {authMode === 'signup' && (
@@ -391,7 +402,13 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
             ))}
           </div>
         </div>
-        {msg && <p className="mt-4 rounded-2xl bg-laterite/10 p-4 text-sm text-laterite" role="alert">{msg}</p>}
+        {/* Fixed, above the open entry, so it is seen wherever the vote was cast. */}
+        {msg && (
+          <div role="alert" className="fixed inset-x-4 bottom-6 z-[95] mx-auto flex max-w-md items-center justify-between gap-4 rounded-2xl bg-laterite p-4 text-sm text-white shadow-2xl">
+            <span>{msg}</span>
+            <button type="button" onClick={() => setMsg('')} aria-label={t({ en: 'Close', ml: 'അടയ്ക്കൂ' })}>✕</button>
+          </div>
+        )}
 
         {list.length ? (
           <div className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
