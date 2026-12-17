@@ -87,6 +87,11 @@ export const PHOTOS: Photo[] = [
     caption: { en: 'Karippal Someswari Vilasam UP School, with its playground and school buses.', ml: 'കരിപ്പാൽ സോമേശ്വരി വിലാസം യു.പി. സ്കൂളും കളിസ്ഥലവും സ്കൂൾ ബസുകളും.' },
   },
   {
+    id: 'oxford-english-school', src: 'oxford-english-school', category: 'education', era: 'new', status: 'verified',
+    title: { en: 'Oxford English School, Karippal', ml: 'ഓക്സ്ഫോർഡ് ഇംഗ്ലീഷ് സ്കൂൾ, കരിപ്പാൽ' },
+    caption: { en: 'The blue three-storey school building around its wide playground.', ml: 'വിശാലമായ കളിസ്ഥലത്തിനു ചുറ്റും നീലനിറത്തിലുള്ള മൂന്നുനില സ്കൂൾ കെട്ടിടം.' },
+  },
+  {
     id: 'school-tiled-yard', src: 'school-tiled-yard', category: 'education', era: 'new', status: 'to-verify',
     title: { en: 'School yard under the trees', ml: 'മരത്തണലിലെ സ്കൂൾ മുറ്റം' },
     caption: { en: 'Two tiled school buildings in the Edakkom area. Do you know which school this is, and the year?', ml: 'എടക്കോം പ്രദേശത്തെ ഓടിട്ട രണ്ട് സ്കൂൾ കെട്ടിടങ്ങൾ. ഏത് സ്കൂളെന്നും ഏത് വർഷമെന്നും അറിയാമോ?' },

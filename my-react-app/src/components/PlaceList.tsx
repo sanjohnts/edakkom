@@ -10,7 +10,7 @@ export function PlaceList({ places, area = 'Edakkom Kannur' }: { places: Place[]
   return (
     <>
       {featured.length > 0 && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className={`grid gap-6 ${featured.length === 3 ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
           {featured.map((p, i) => (
             <Reveal key={p.id} delay={i * 80} className="group overflow-hidden rounded-2xl bg-paper">
               <div className="aspect-[16/10] overflow-hidden bg-bone-2">

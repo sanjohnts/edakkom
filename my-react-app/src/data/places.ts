@@ -87,7 +87,7 @@ export const SCHOOLS: Place[] = [
     note: { en: 'Full name: Karippal Someswari Vilasam UP School.', ml: 'മുഴുവൻ പേര്: കരിപ്പാൽ സോമേശ്വരി വിലാസം യു.പി. സ്കൂൾ.' },
   },
   {
-    id: 'oxford-english', status: 'directory',
+    id: 'oxford-english', status: 'directory', photo: 'oxford-english-school',
     name: { en: 'Oxford English School, Karippal', ml: 'ഓക്സ്ഫോർഡ് ഇംഗ്ലീഷ് സ്കൂൾ, കരിപ്പാൽ' },
     kind: { en: 'Co-educational CBSE school · Karippal', ml: 'ആൺകുട്ടികളും പെൺകുട്ടികളും പഠിക്കുന്ന സി.ബി.എസ്.ഇ. സ്കൂൾ · കരിപ്പാൽ' },
     note: {
