@@ -10,6 +10,7 @@ const pages = {
   Geography: () => import('./pages/Geography'),
   Culture: () => import('./pages/Culture'),
   Religious: () => import('./pages/Religious'),
+  Churches: () => import('./pages/Churches'),
   Education: () => import('./pages/Education'),
   Tourism: () => import('./pages/Tourism'),
   OldNew: () => import('./pages/OldNew'),
@@ -37,6 +38,7 @@ const Timeline = lazy(pages.Timeline);
 const Geography = lazy(pages.Geography);
 const Culture = lazy(pages.Culture);
 const Religious = lazy(pages.Religious);
+const Churches = lazy(pages.Churches);
 const Education = lazy(pages.Education);
 const Tourism = lazy(pages.Tourism);
 const OldNew = lazy(pages.OldNew);
@@ -60,6 +62,7 @@ export default function App() {
           <Route path="/geography" element={<Geography />} />
           <Route path="/culture" element={<Culture />} />
           <Route path="/religious-places" element={<Religious />} />
+          <Route path="/churches" element={<Churches />} />
           <Route path="/education" element={<Education />} />
           <Route path="/tourism" element={<Tourism />} />
           <Route path="/old-and-new" element={<OldNew />} />

@@ -177,7 +177,7 @@ export default function ChristmasContest() {
         </Container>
       </section>
 
-      <Entries entries={entries} waiting={waiting} checked={!settings.auto_approve} loaded={loaded} myVotes={myVotes} voter={voter} votingOpen={votingOpen} onChange={refresh} />
+      <Entries entries={entries} waiting={waiting} loaded={loaded} myVotes={myVotes} voter={voter} votingOpen={votingOpen} onChange={refresh} />
 
       <EnterForm open={entriesOpen} onSent={refresh} />
 
@@ -250,7 +250,7 @@ function Winners({ entries }: { entries: PublicEntry[] }) {
 }
 
 /* ——— Entries and voting ——— */
-function Entries({ entries, waiting, checked, loaded, myVotes, voter, votingOpen, onChange }: { entries: PublicEntry[]; waiting: PublicEntry[]; checked: boolean; loaded: boolean; myVotes: MyVotes; voter: Voter | null; votingOpen: boolean; onChange: () => Promise<void> }) {
+function Entries({ entries, waiting, loaded, myVotes, voter, votingOpen, onChange }: { entries: PublicEntry[]; waiting: PublicEntry[]; loaded: boolean; myVotes: MyVotes; voter: Voter | null; votingOpen: boolean; onChange: () => Promise<void> }) {
   const { t } = useLang();
   const [picked, setCat] = useState<ContestCategory | null>(null);
   // Until the visitor picks a category, show the first one that has entries.
@@ -446,7 +446,7 @@ function Entries({ entries, waiting, checked, loaded, myVotes, voter, votingOpen
                   ? t({ en: 'Entries will appear here.', ml: 'എൻട്രികൾ ഇവിടെ കാണാം.' })
                   : t({ en: 'No entries yet. Be the first.', ml: 'ഇതുവരെ എൻട്രികളില്ല. ആദ്യം നിങ്ങളാകൂ.' })}
               </p>
-              {checked && <p className="mt-2 text-ink-soft">{t({ en: 'Every entry is checked before it is shown here.', ml: 'ഓരോ എൻട്രിയും പരിശോധിച്ച ശേഷമാണ് ഇവിടെ കാണിക്കുക.' })}</p>}
+              <p className="mt-2 text-ink-soft">{t({ en: 'Every entry is checked before it is shown here.', ml: 'ഓരോ എൻട്രിയും പരിശോധിച്ച ശേഷമാണ് ഇവിടെ കാണിക്കുക.' })}</p>
             </div>
           </div>
         )}
@@ -494,7 +494,6 @@ function EntryViewer({ entry: e, onClose, vote }: { entry: PublicEntry; onClose:
 
 /* ——— Entry form ——— */
 function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void> }) {
-  const [live, setLive] = useState(false); // the last entry is already showing to everyone
   const { t, lang } = useLang();
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -532,7 +531,7 @@ function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void
     setState('sending');
     setError('');
     try {
-      const status = await submitEntry(
+      await submitEntry(
         {
           category: d.get('category') as ContestCategory,
           title: String(d.get('title') || '').trim(),
@@ -549,7 +548,6 @@ function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void
       form.reset();
       setPhotos([]);
       setVideo(null);
-      setLive(status === 'approved');
       setState('done');
       void onSent();
     } catch (x) {
@@ -576,9 +574,7 @@ function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void
         ) : state === 'done' ? (
           <div className="mt-8 rounded-2xl bg-lime p-10 text-center">
             <p className="headline text-4xl">{t({ en: 'Thank you!', ml: 'നന്ദി!' })}</p>
-            <p className="mx-auto mt-3 max-w-md">{live
-              ? t({ en: 'Your entry is now on this page. Share it and ask for votes!', ml: 'നിങ്ങളുടെ എൻട്രി ഇപ്പോൾ ഈ പേജിലുണ്ട്. പങ്കുവെച്ച് വോട്ട് ചോദിക്കൂ!' })
-              : t({ en: 'Your entry has reached us. You can see it above; everyone else will see it after a quick check.', ml: 'നിങ്ങളുടെ എൻട്രി ലഭിച്ചു. നിങ്ങൾക്ക് അത് മുകളിൽ കാണാം; പരിശോധനയ്ക്കു ശേഷം എല്ലാവർക്കും കാണാം.' })}</p>
+            <p className="mx-auto mt-3 max-w-md">{t({ en: 'Your entry has reached us. You can see it above; everyone else will see it after a quick check.', ml: 'നിങ്ങളുടെ എൻട്രി ലഭിച്ചു. നിങ്ങൾക്ക് അത് മുകളിൽ കാണാം; പരിശോധനയ്ക്കു ശേഷം എല്ലാവർക്കും കാണാം.' })}</p>
             <Pill onClick={() => setState('idle')} tone="dark" className="mt-6">{t({ en: 'Send another entry', ml: 'മറ്റൊരു എൻട്രി അയക്കൂ' })}</Pill>
           </div>
         ) : (

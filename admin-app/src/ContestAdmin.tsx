@@ -68,13 +68,6 @@ export function ContestAdmin() {
     run(() => updateContestSettings({ results_published: next }));
   }
 
-  function toggleAuto() {
-    if (!settings) return;
-    const next = !settings.auto_approve;
-    if (next && !window.confirm('Show new entries on the contest page straight away, before you check them? Anyone can send photos. You can still reject or delete an entry afterwards.')) return;
-    run(() => updateContestSettings({ auto_approve: next }));
-  }
-
   const approved = rows.filter((r) => r.status === 'approved');
   const shown = rows
     .filter((r) => (cat === 'all' || r.category === cat) && r.status === status)
@@ -135,20 +128,6 @@ export function ContestAdmin() {
           </p>
         )}
       </section>
-
-      {settings && (
-        <div className={`${card} mt-8 flex flex-wrap items-center justify-between gap-4 p-5`}>
-          <div>
-            <p className="font-medium text-ivory">New entries: {settings.auto_approve ? 'shown straight away' : 'wait for your approval'}</p>
-            <p className="mt-1 text-sm text-ivory/55">
-              {settings.auto_approve ? 'Photos appear on the contest page as soon as they are sent. Reject any that do not belong.' : 'An entry appears on the contest page, and can get votes, only after you approve it.'}
-            </p>
-          </div>
-          <button disabled={busy} onClick={toggleAuto} className={settings.auto_approve ? quiet : primary}>
-            {settings.auto_approve ? 'Check entries first' : 'Show new entries straight away'}
-          </button>
-        </div>
-      )}
 
       <div className="mt-8 flex flex-wrap items-center gap-2">
         {(['all', 'tree', 'crib'] as const).map((k) => (

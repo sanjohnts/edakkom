@@ -162,6 +162,11 @@ export const SOURCES: { title: string; url: string; note: L }[] = [
     note: { en: '2011 census figures for Panapuzha village', ml: 'പാണപ്പുഴ ഗ്രാമത്തിന്റെ 2011 സെൻസസ് കണക്കുകൾ' },
   },
   {
+    title: 'Archdiocese of Tellicherry — parish list',
+    url: 'https://archdioceseoftellicherry.org/parishes',
+    note: { en: 'Edakkom church and nearby parishes: founding year, families, vicar and location', ml: 'എടക്കോം പള്ളിയും സമീപ ഇടവകകളും: സ്ഥാപിത വർഷം, കുടുംബങ്ങൾ, വികാരി, സ്ഥാനം' },
+  },
+  {
     title: 'UCA News — Archdiocese of Tellicherry directory',
     url: 'https://dev.ucanews.com/directory/amp/social-welfare/india-tellicherry/147',
     note: { en: 'Infant Jesus parish, Edakkom and Bishop Valloppilly Memorial Orphanage', ml: 'ഉണ്ണീശോ ഇടവക, എടക്കോം; ബിഷപ്പ് വള്ളോപ്പിള്ളി മെമ്മോറിയൽ അനാഥാലയം' },

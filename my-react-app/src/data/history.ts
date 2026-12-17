@@ -109,11 +109,11 @@ export const TIMELINE: TimelineEvent[] = [
     body: { en: 'The new district of Kannur (then Cannanore) is formed from the old Malabar district.', ml: 'പഴയ മലബാർ ജില്ലയിൽ നിന്ന് കണ്ണൂർ (അന്ന് കാനനൂർ) ജില്ല രൂപീകരിക്കുന്നു.' },
   },
   {
-    id: 'infant-jesus-church', when: '1962', status: 'to-verify', photo: 'church-facade-statue',
+    id: 'infant-jesus-church', when: '1962', status: 'directory', photo: 'edakkom-aerial',
     title: { en: 'Infant Jesus Church, Edakkom', ml: 'എടക്കോം ഉണ്ണീശോ പള്ളി' },
     body: {
-      en: 'The local Syro-Malabar parish is listed as established in 1962. We will confirm this date with the parish records.',
-      ml: 'പ്രാദേശിക സീറോ മലബാർ ഇടവക 1962-ൽ സ്ഥാപിതമായതായി ലിസ്റ്റിങ്ങുകളിൽ കാണുന്നു. ഇടവക രേഖകളിൽ നിന്ന് ഈ തീയതി സ്ഥിരീകരിക്കും.',
+      en: 'The Syro-Malabar parish of Edakkom is established, according to the Archdiocese of Tellicherry’s parish list. It has 389 families today.',
+      ml: 'തലശ്ശേരി അതിരൂപതയുടെ പട്ടിക പ്രകാരം എടക്കോമിലെ സീറോ മലബാർ ഇടവക സ്ഥാപിതമായ വർഷം. ഇന്ന് 389 കുടുംബങ്ങളുണ്ട്.',
     },
   },
   {
@@ -138,6 +138,14 @@ export const TIMELINE: TimelineEvent[] = [
     body: {
       en: 'Schools, clubs, reading rooms, road improvements and local organisations. Do you have photographs or records from these years? Help us add them.',
       ml: 'സ്കൂളുകൾ, ക്ലബ്ബുകൾ, വായനശാലകൾ, റോഡ് വികസനം, പ്രാദേശിക സംഘടനകൾ. ഈ വർഷങ്ങളിലെ ഫോട്ടോകളോ രേഖകളോ നിങ്ങളുടെ കയ്യിലുണ്ടോ? ഞങ്ങളെ അറിയിക്കൂ.',
+    },
+  },
+  {
+    id: 'christ-nagar-school', when: '1976', status: 'directory', photo: 'christ-nagar-lp-school',
+    title: { en: 'Christ Nagar LP School opens', ml: 'ക്രൈസ്റ്റ് നഗർ എൽ.പി. സ്കൂൾ തുടങ്ങുന്നു' },
+    body: {
+      en: 'Edakkom gets its own aided lower primary school, near the Infant Jesus Church. A church directory also gives 1976 as its founding year.',
+      ml: 'ഉണ്ണീശോ പള്ളിക്കടുത്ത് എടക്കോമിന് സ്വന്തമായി ഒരു എയ്ഡഡ് ലോവർ പ്രൈമറി സ്കൂൾ. ഒരു സഭാ ഡയറക്ടറിയിലും സ്ഥാപിത വർഷം 1976 ആണ്.',
     },
   },
   {

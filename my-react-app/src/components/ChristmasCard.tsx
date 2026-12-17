@@ -466,7 +466,7 @@ export function ChristmasCard() {
                 <h3 className="headline text-[clamp(1.8rem,3vw,2.5rem)] leading-[1.08]">{t(s.title)}</h3>
                 <p className="mt-4 text-[0.95rem] leading-relaxed text-white/80">{t(s.body)}</p>
               </div>
-              <Link to="/religious-places" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-white underline-offset-4 hover:underline">
+              <Link to="/churches" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-white underline-offset-4 hover:underline">
                 {t({ en: 'Churches of Edakkom', ml: 'എടക്കോമിലെ ദേവാലയങ്ങൾ' })} <span aria-hidden>→</span>
               </Link>
             </div>

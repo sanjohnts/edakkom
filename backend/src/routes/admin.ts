@@ -176,7 +176,6 @@ adminRouter.patch('/contest/settings', async (req, res) => {
       entries_close: updated.entries_close,
       votes_close: updated.votes_close,
       results_published: updated.results_published,
-      auto_approve: Boolean(updated.auto_approve),
     });
   } catch (err) {
     sendError(res, err, 'Settings update failed');

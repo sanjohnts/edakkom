@@ -5,6 +5,7 @@ import { useSeo } from '../lib/seo';
 import { AERIAL, AERIAL_CREDIT, AERIAL_MOBILE, FALLBACK_HERO, img, mid } from '../lib/images';
 import { HERO_PLACEHOLDER } from '../data/hero-placeholder';
 import { PHOTOS, photoById } from '../data/photos';
+import { NEARBY_PARISHES } from '../data/churches';
 import { NEWS, PAIRS } from '../data/culture';
 import { DIRECTORY, LIBRARIES, RELIGIOUS } from '../data/places';
 import { Container, Headline, Label, Photo, Pill, Reveal } from '../components/ui';
@@ -171,9 +172,10 @@ export default function Home() {
             <CardGrid
               items={[
                 { photo: 'old-paddy-field-hut', to: '/history', title: { en: 'History & timeline', ml: 'ചരിത്രവും കാലരേഖയും' }, caption: { en: 'Kolathunadu, settlers, freedom fighters, a new panchayat', ml: 'കോലത്തുനാട്, കുടിയേറ്റം, സ്വാതന്ത്ര്യസമരം, പുതിയ പഞ്ചായത്ത്' } },
-                { photo: 'church-facade-statue', to: '/religious-places', title: { en: 'Places of worship', ml: 'ആരാധനാലയങ്ങൾ' }, caption: { en: `${RELIGIOUS.length} churches, temples and mosques`, ml: `${RELIGIOUS.length} പള്ളികൾ, ക്ഷേത്രങ്ങൾ, മസ്ജിദുകൾ` } },
+                { photo: 'edakkom-aerial', to: '/churches', title: { en: 'Edakkom church', ml: 'എടക്കോം പള്ളി' }, caption: { en: `Infant Jesus Church and ${NEARBY_PARISHES.length} parishes nearby`, ml: `ഉണ്ണീശോ പള്ളിയും സമീപത്തെ ${NEARBY_PARISHES.length} ഇടവകകളും` } },
+                { photo: 'temple-festival-umbrellas', to: '/religious-places', title: { en: 'Places of worship', ml: 'ആരാധനാലയങ്ങൾ' }, caption: { en: `${RELIGIOUS.length} churches, temples and mosques`, ml: `${RELIGIOUS.length} പള്ളികൾ, ക്ഷേത്രങ്ങൾ, മസ്ജിദുകൾ` } },
                 { photo: 'theyyam-night-fire', to: '/culture', title: { en: 'Culture & tradition', ml: 'സംസ്കാരവും പാരമ്പര്യവും' }, caption: { en: 'Theyyam, Onam, feasts and nerchas', ml: 'തെയ്യം, ഓണം, പെരുന്നാൾ, നേർച്ച' } },
-                { photo: 'old-classroom-malayalam', to: '/education', title: { en: 'Schools & libraries', ml: 'സ്കൂളുകളും വായനശാലകളും' }, caption: { en: 'Where the town learns and reads', ml: 'പട്ടണം പഠിക്കുന്ന, വായിക്കുന്ന ഇടങ്ങൾ' } },
+                { photo: 'christ-nagar-lp-school', to: '/education', title: { en: 'Schools & libraries', ml: 'സ്കൂളുകളും വായനശാലകളും' }, caption: { en: 'Where the town learns and reads', ml: 'പട്ടണം പഠിക്കുന്ന, വായിക്കുന്ന ഇടങ്ങൾ' } },
                 { photo: 'old-road-roller', to: '/old-and-new', title: { en: 'Old vs new', ml: 'അന്നും ഇന്നും' }, caption: { en: 'Then and now, side by side', ml: 'പഴയതും പുതിയതും ഒപ്പത്തിനൊപ്പം' } },
                 { photo: 'nature-forest-stream', to: '/geography', title: { en: 'Map & surroundings', ml: 'മാപ്പും ചുറ്റുപാടും' }, caption: { en: 'Roads, rivers, hills and neighbouring places', ml: 'റോഡുകൾ, പുഴകൾ, കുന്നുകൾ, അയൽപ്രദേശങ്ങൾ' } },
               ]}

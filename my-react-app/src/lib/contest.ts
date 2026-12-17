@@ -22,7 +22,7 @@ export type ContestEntry = Omit<PublicEntry, 'votes' | 'prize'> & {
   prize: 1 | 2 | null;
 };
 
-export type ContestSettings = { entries_close: string; votes_close: string; results_published: boolean; auto_approve?: boolean };
+export type ContestSettings = { entries_close: string; votes_close: string; results_published: boolean };
 
 export const DEFAULT_SETTINGS: ContestSettings = {
   entries_close: CONTEST.entriesClose,
@@ -160,7 +160,7 @@ export async function submitEntry(e: NewEntry, onStep?: (done: number, total: nu
   const videoUp = e.video ? await uploadToCloudinary(e.video, 'edakkom/contest') : null;
   if (e.video) onStep?.(++done, total);
 
-  const saved = await apiFetch<{ id: string; status: ContestEntry['status'] }>('/api/contest/entries', {
+  const saved = await apiFetch<{ id: string }>('/api/contest/entries', {
     method: 'POST',
     body: JSON.stringify({
       category: e.category,
@@ -176,12 +176,9 @@ export async function submitEntry(e: NewEntry, onStep?: (done: number, total: nu
       language: e.language,
     }),
   });
-  if (saved.status === 'pending') {
-    const own: PublicEntry = {
-      id: saved.id, created_at: new Date().toISOString(), category: e.category, title: e.title, description: e.description || null,
-      name: e.name, place: e.place, photo_paths, video_path: videoUp?.url ?? null, votes: 0, prize: null,
-    };
-    writeMine([own, ...readMine()]);
-  }
-  return saved.status;
+  const own: PublicEntry = {
+    id: saved.id, created_at: new Date().toISOString(), category: e.category, title: e.title, description: e.description || null,
+    name: e.name, place: e.place, photo_paths, video_path: videoUp?.url ?? null, votes: 0, prize: null,
+  };
+  writeMine([own, ...readMine()]);
 }

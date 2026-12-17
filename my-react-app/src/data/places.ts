@@ -22,12 +22,12 @@ export const CENTRE = { lat: 12.1463, lng: 75.4023 };
 export const RELIGIOUS: Place[] = [
   // Churches
   {
-    id: 'infant-jesus', group: 'church', photo: 'church-facade-statue', status: 'to-verify',
+    id: 'infant-jesus', group: 'church', photo: 'edakkom-aerial', status: 'directory',
     name: { en: 'Infant Jesus Church, Edakkom', ml: 'ഉണ്ണീശോ പള്ളി, എടക്കോം' },
     kind: { en: 'Syro-Malabar Catholic parish · Archdiocese of Tellicherry', ml: 'സീറോ മലബാർ കത്തോലിക്കാ ഇടവക · തലശ്ശേരി അതിരൂപത' },
     note: {
-      en: 'The best-known landmark on the Methuramba – Chapparappadava – Kuttoor Road through Edakkom. Listed as established in 1962 (to confirm with parish records); church directories also list the Bishop Valloppilly Memorial Orphanage (1982) with this parish.',
-      ml: 'എടക്കോമിലൂടെ കടന്നുപോകുന്ന മേത്തുരമ്പ – ചപ്പാരപ്പടവ് – കുറ്റൂർ റോഡിലെ ഏറ്റവും പ്രശസ്തമായ അടയാളം. 1962-ൽ സ്ഥാപിതമായതായി ലിസ്റ്റിങ് (ഇടവക രേഖകളിൽ നിന്ന് സ്ഥിരീകരിക്കണം); ബിഷപ്പ് വള്ളോപ്പിള്ളി മെമ്മോറിയൽ അനാഥാലയവും (1982) ഈ ഇടവകയോടൊപ്പം ലിസ്റ്റ് ചെയ്തിട്ടുണ്ട്.',
+      en: 'The best-known landmark on the Methuramba – Chapparappadava – Kuttoor Road through Edakkom. Established in 1962, with 389 families, according to the Archdiocese of Tellicherry. Church directories also list the Bishop Valloppilly Memorial Orphanage (1982) with this parish.',
+      ml: 'എടക്കോമിലൂടെ കടന്നുപോകുന്ന മേത്തുരമ്പ – ചപ്പാരപ്പടവ് – കുറ്റൂർ റോഡിലെ ഏറ്റവും പ്രശസ്തമായ അടയാളം. തലശ്ശേരി അതിരൂപതയുടെ പട്ടിക പ്രകാരം 1962-ൽ സ്ഥാപിതം, 389 കുടുംബങ്ങൾ. ബിഷപ്പ് വള്ളോപ്പിള്ളി മെമ്മോറിയൽ അനാഥാലയവും (1982) ഈ ഇടവകയോടൊപ്പം ലിസ്റ്റ് ചെയ്തിട്ടുണ്ട്.',
     },
   },
   {
@@ -76,9 +76,9 @@ export const RELIGIOUS_GROUPS: { id: 'church' | 'temple' | 'mosque'; label: L }[
 // ——— Education ———
 export const SCHOOLS: Place[] = [
   {
-    id: 'christ-nagar-lp', distance: '0.6 km', status: 'directory', photo: 'old-classroom-malayalam',
+    id: 'christ-nagar-lp', distance: '0.6 km', status: 'directory', photo: 'christ-nagar-lp-school',
     name: { en: 'Christ Nagar LP School', ml: 'ക്രൈസ്റ്റ് നഗർ എൽ.പി. സ്കൂൾ' },
-    kind: { en: 'Lower Primary · the local polling station', ml: 'ലോവർ പ്രൈമറി · പ്രാദേശിക പോളിങ് സ്റ്റേഷൻ' },
+    kind: { en: 'Aided Lower Primary · Classes 1 to 4 · the local polling station', ml: 'എയ്ഡഡ് ലോവർ പ്രൈമറി · 1 മുതൽ 4 വരെ ക്ലാസുകൾ · പ്രാദേശിക പോളിങ് സ്റ്റേഷൻ' },
   },
   {
     id: 'sv-up-muthathy', status: 'directory', photo: 'old-school-assembly',

@@ -34,11 +34,11 @@ export type Photo = {
 export const PHOTOS: Photo[] = [
   // ——— Present day ———
   {
-    id: 'edakkom-aerial', src: 'edakkom-aerial', category: 'religious', era: 'new', status: 'to-verify',
-    title: { en: 'The hilltop church from above', ml: 'ആകാശത്തു നിന്ന് കുന്നിൻമുകളിലെ പള്ളി' },
+    id: 'edakkom-aerial', src: 'edakkom-aerial', category: 'religious', era: 'new', status: 'directory',
+    title: { en: 'Infant Jesus Church, Edakkom, from above', ml: 'ആകാശത്തു നിന്ന് എടക്കോം ഉണ്ണീശോ പള്ളി' },
     caption: {
-      en: 'A drone view of the twin-towered church on the hill, its winding road and the green hills beyond — church name to be confirmed.',
-      ml: 'കുന്നിൻമുകളിലെ ഇരട്ടഗോപുര പള്ളിയും വളഞ്ഞുപുളഞ്ഞ റോഡും പിന്നിലെ പച്ചക്കുന്നുകളും — ഡ്രോൺ ദൃശ്യം. പള്ളിയുടെ പേര് സ്ഥിരീകരിക്കണം.',
+      en: 'A drone view of the parish church on the hill, its winding road and the green hills beyond.',
+      ml: 'കുന്നിൻമുകളിലെ ഇടവക പള്ളിയും വളഞ്ഞുപുളഞ്ഞ റോഡും പിന്നിലെ പച്ചക്കുന്നുകളും — ഡ്രോൺ ദൃശ്യം.',
     },
   },
   {
@@ -75,6 +75,16 @@ export const PHOTOS: Photo[] = [
     id: 'temple-festival-umbrellas', src: 'temple-festival-umbrellas', category: 'religious', era: 'new', status: 'reference',
     title: { en: 'Temple festival under the banyan', ml: 'ആൽമരച്ചുവട്ടിലെ ഉത്സവം' },
     caption: { en: 'Ceremonial umbrellas and drums at a temple festival.', ml: 'മുത്തുക്കുടകളും വാദ്യങ്ങളുമായി ക്ഷേത്രോത്സവം.' },
+  },
+  {
+    id: 'christ-nagar-lp-school', src: 'christ-nagar-lp-school', category: 'education', era: 'new', status: 'verified',
+    title: { en: 'Christ Nagar LP School today', ml: 'ക്രൈസ്റ്റ് നഗർ എൽ.പി. സ്കൂൾ ഇന്ന്' },
+    caption: { en: 'The two-storey school building and its playground.', ml: 'ഇരുനിലയുള്ള സ്കൂൾ കെട്ടിടവും കളിസ്ഥലവും.' },
+  },
+  {
+    id: 'school-tiled-yard', src: 'school-tiled-yard', category: 'education', era: 'new', status: 'to-verify',
+    title: { en: 'School yard under the trees', ml: 'മരത്തണലിലെ സ്കൂൾ മുറ്റം' },
+    caption: { en: 'Two tiled school buildings in the Edakkom area. Do you know which school this is, and the year?', ml: 'എടക്കോം പ്രദേശത്തെ ഓടിട്ട രണ്ട് സ്കൂൾ കെട്ടിടങ്ങൾ. ഏത് സ്കൂളെന്നും ഏത് വർഷമെന്നും അറിയാമോ?' },
   },
   {
     id: 'church-facade-statue', src: 'church-facade-statue', category: 'religious', era: 'new', status: 'to-verify',

@@ -1,7 +1,7 @@
 import { useLang } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
 import { RELIGIOUS, RELIGIOUS_GROUPS } from '../data/places';
-import { Container, Label, Reveal } from '../components/ui';
+import { Container, Label, Pill, Reveal } from '../components/ui';
 import { LimeCta, PageHero, SectionHead } from '../components/sections';
 import { PlaceList } from '../components/PlaceList';
 
@@ -42,6 +42,9 @@ export default function Religious() {
                     <Label no={String(i + 1).padStart(2, '0')} className="text-ink-faint">{String(items.length)}</Label>
                   </Reveal>
                   <PlaceList places={items} />
+                  {g.id === 'church' && (
+                    <Pill to="/churches" className="mt-8">{t({ en: 'Edakkom church and all parishes nearby', ml: 'എടക്കോം പള്ളിയും സമീപ ഇടവകകളും' })}</Pill>
+                  )}
                 </div>
               );
             })}

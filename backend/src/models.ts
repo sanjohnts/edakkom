@@ -176,7 +176,5 @@ const contestSettingsSchema = makeSchema({
   entries_close: { type: String, default: '2026-12-24T23:59:00+05:30' },
   votes_close: { type: String, default: '2026-12-24T23:59:00+05:30' },
   results_published: { type: Boolean, default: false },
-  // On: new entries show on the contest page straight away, without waiting for an admin.
-  auto_approve: { type: Boolean, default: false },
 });
 export const ContestSettings = (mongoose.models.ContestSettings as Model<Record<string, unknown>>) || mongoose.model('ContestSettings', contestSettingsSchema);

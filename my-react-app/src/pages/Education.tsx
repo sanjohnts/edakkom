@@ -1,15 +1,15 @@
 import { useLang } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { LIBRARIES, SCHOOLS, SCHOOL_PROFILE_FIELDS } from '../data/places';
+import { LIBRARIES, mapsLink, SCHOOLS, SCHOOL_PROFILE_FIELDS } from '../data/places';
 import { PHOTOS } from '../data/photos';
-import { Container, Label, Photo, Pill, Reveal } from '../components/ui';
-import { PageHero, SectionHead } from '../components/sections';
+import { Container, Headline, Label, Photo, Pill, Reveal, Row } from '../components/ui';
+import { PageHero, SectionHead, SplitPanel, Steps } from '../components/sections';
 import { PlaceList } from '../components/PlaceList';
 
 export default function Education() {
   useSeo('/education');
   const { t } = useLang();
-  const archive = PHOTOS.filter((p) => p.category === 'education');
+  const archive = PHOTOS.filter((p) => p.category === 'education' && p.id !== 'christ-nagar-lp-school');
   return (
     <>
       <PageHero
@@ -23,6 +23,63 @@ export default function Education() {
         }}
         photo="old-classroom-malayalam"
       />
+
+      <SplitPanel photo="christ-nagar-lp-school">
+        <div>
+          <Label className="text-ink-faint">{t({ en: 'The school in Edakkom', ml: 'എടക്കോമിലെ സ്കൂൾ' })}</Label>
+          <Headline plain={{ en: 'Christ Nagar', ml: 'ക്രൈസ്റ്റ് നഗർ' }} italic={{ en: 'LP School.', ml: 'എൽ.പി. സ്കൂൾ.' }} className="mt-4 text-[clamp(2.1rem,4vw,3.2rem)]" />
+          <p className="mt-5 leading-relaxed text-ink-soft">
+            {t({
+              en: 'The main school in Edakkom town, founded in 1976 in the years when the settler families from Travancore were building up the town. It stands near the Infant Jesus Church.',
+              ml: 'എടക്കോം ടൗണിലെ പ്രധാന സ്കൂൾ. തിരുവിതാംകൂറിൽ നിന്നെത്തിയ കുടിയേറ്റ കുടുംബങ്ങൾ നാട് കെട്ടിപ്പടുത്ത കാലത്ത്, 1976-ൽ സ്ഥാപിതമായി. ഉണ്ണീശോ പള്ളിക്കടുത്താണ് സ്കൂൾ.',
+            })}
+          </p>
+        </div>
+        <div>
+          <Row k={t({ en: 'Founded', ml: 'സ്ഥാപിതം' })} v="1976" />
+          <Row k={t({ en: 'Classes', ml: 'ക്ലാസുകൾ' })} v={t({ en: '1 to 4 (lower primary)', ml: '1 മുതൽ 4 വരെ (ലോവർ പ്രൈമറി)' })} />
+          <Row k={t({ en: 'Type', ml: 'തരം' })} v={t({ en: 'Private aided, boys and girls', ml: 'സ്വകാര്യ എയ്ഡഡ്, ആൺകുട്ടികളും പെൺകുട്ടികളും' })} />
+          <Row k={t({ en: 'Medium', ml: 'മാധ്യമം' })} v={t({ en: 'Malayalam', ml: 'മലയാളം' })} />
+          <Row k={t({ en: 'Address', ml: 'വിലാസം' })} v={t({ en: 'Edakkom Junction, Chapparappadava panchayat, Taliparamba taluk, Kannur 670581', ml: 'എടക്കോം കവല, ചപ്പാരപ്പടവ് പഞ്ചായത്ത്, തളിപ്പറമ്പ് താലൂക്ക്, കണ്ണൂർ 670581' })} />
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Pill href={mapsLink('Christ Nagar LP School, Edakkom Kannur')}>{t({ en: 'Open in Maps', ml: 'മാപ്പിൽ കാണാം' })}</Pill>
+            <Pill to="/churches" tone="outline">{t({ en: 'Edakkom church', ml: 'എടക്കോം പള്ളി' })}</Pill>
+          </div>
+        </div>
+      </SplitPanel>
+
+      <section className="pt-20 sm:pt-28">
+        <Container>
+          <SectionHead plain={{ en: 'How schooling', ml: 'വിദ്യാഭ്യാസം' }} italic={{ en: 'came here.', ml: 'ഇവിടെ എത്തിയത്.' }} />
+          <div className="mt-14">
+            <Steps
+              items={[
+                {
+                  title: { en: 'Before modern schools', ml: 'ആധുനിക സ്കൂളുകൾക്ക് മുമ്പ്' },
+                  body: {
+                    en: 'Children learned their letters in village ezhuthupallis. Under the Madras Presidency, the first government primary schools began to reach the Taliparamba and Chapparappadava area.',
+                    ml: 'ഗ്രാമത്തിലെ എഴുത്തുപള്ളികളിലാണ് കുട്ടികൾ അക്ഷരം പഠിച്ചത്. മദ്രാസ് പ്രസിഡൻസിയുടെ കാലത്ത് ആദ്യ സർക്കാർ പ്രൈമറി സ്കൂളുകൾ തളിപ്പറമ്പ്, ചപ്പാരപ്പടവ് മേഖലയിൽ എത്തിത്തുടങ്ങി.',
+                  },
+                },
+                {
+                  title: { en: 'The settler years', ml: 'കുടിയേറ്റ കാലം' },
+                  body: {
+                    en: 'Migration into the Chapparappadava – Edakkom area began in 1942 and peaked in the 1950s and 60s. New parishes followed, such as Infant Jesus Church in 1962, and schools supported by the community.',
+                    ml: 'ചപ്പാരപ്പടവ് – എടക്കോം മേഖലയിലേക്കുള്ള കുടിയേറ്റം 1942-ൽ തുടങ്ങി 1950–60-കളിൽ ഏറ്റവും ശക്തമായി. തുടർന്ന് പുതിയ ഇടവകകളും (ഉണ്ണീശോ പള്ളി, 1962) നാട്ടുകാരുടെ പിന്തുണയോടെ സ്കൂളുകളും വന്നു.',
+                  },
+                },
+                {
+                  title: { en: 'A school of our own', ml: 'നാടിന് സ്വന്തം സ്കൂൾ' },
+                  body: {
+                    en: 'Christ Nagar LP School opened in 1976, giving Edakkom’s youngest children a school close to home.',
+                    ml: '1976-ൽ ക്രൈസ്റ്റ് നഗർ എൽ.പി. സ്കൂൾ തുടങ്ങിയതോടെ എടക്കോമിലെ കൊച്ചുകുട്ടികൾക്ക് വീടിനടുത്ത് സ്കൂളായി.',
+                  },
+                },
+              ]}
+            />
+          </div>
+        </Container>
+      </section>
 
       <section className="py-20 sm:py-28">
         <Container>
