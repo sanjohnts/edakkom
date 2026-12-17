@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import Home from './pages/Home';
 
@@ -9,7 +9,6 @@ const pages = {
   Timeline: () => import('./pages/Timeline'),
   Geography: () => import('./pages/Geography'),
   Culture: () => import('./pages/Culture'),
-  Religious: () => import('./pages/Religious'),
   Churches: () => import('./pages/Churches'),
   Education: () => import('./pages/Education'),
   Tourism: () => import('./pages/Tourism'),
@@ -37,7 +36,6 @@ const History = lazy(pages.History);
 const Timeline = lazy(pages.Timeline);
 const Geography = lazy(pages.Geography);
 const Culture = lazy(pages.Culture);
-const Religious = lazy(pages.Religious);
 const Churches = lazy(pages.Churches);
 const Education = lazy(pages.Education);
 const Tourism = lazy(pages.Tourism);
@@ -61,7 +59,7 @@ export default function App() {
           <Route path="/timeline" element={<Timeline />} />
           <Route path="/geography" element={<Geography />} />
           <Route path="/culture" element={<Culture />} />
-          <Route path="/religious-places" element={<Religious />} />
+          <Route path="/religious-places" element={<Navigate to="/culture" replace />} />
           <Route path="/churches" element={<Churches />} />
           <Route path="/education" element={<Education />} />
           <Route path="/tourism" element={<Tourism />} />

@@ -102,9 +102,9 @@ export const PHOTOS: Photo[] = [
     caption: { en: 'A church in the Edakkom area — please help us confirm which parish this is.', ml: 'എടക്കോം പ്രദേശത്തെ ഒരു ദേവാലയം — ഏത് ഇടവകയെന്ന് സ്ഥിരീകരിക്കാൻ സഹായിക്കൂ.' },
   },
   {
-    id: 'church-golden-statue', src: 'church-golden-statue', category: 'religious', era: 'new', status: 'to-verify', year: '2025', credit: 'Jaison',
-    title: { en: 'White church with the golden statue (name to be confirmed)', ml: 'സ്വർണ്ണ രൂപമുള്ള വെള്ള ദേവാലയം (പേര് സ്ഥിരീകരിക്കണം)' },
-    caption: { en: 'A hillside church at the top of a wide flight of steps, January 2025. Which parish is this?', ml: 'വീതിയേറിയ പടവുകൾക്കു മുകളിലെ ദേവാലയം, 2025 ജനുവരി. ഇത് ഏത് ഇടവകയാണ്?' },
+    id: 'church-golden-statue', src: 'church-golden-statue', category: 'religious', era: 'new', status: 'verified', year: '2025', credit: 'Jaison',
+    title: { en: 'The old church, Edakkom', ml: 'എടക്കോം പഴയ പള്ളി' },
+    caption: { en: 'Edakkom’s old church at the top of its wide steps, January 2025.', ml: 'വീതിയേറിയ പടവുകൾക്കു മുകളിൽ എടക്കോമിലെ പഴയ പള്ളി, 2025 ജനുവരി.' },
   },
   {
     id: 'church-white-domes', src: 'church-white-domes', category: 'religious', era: 'new', status: 'to-verify',

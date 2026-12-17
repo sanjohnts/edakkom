@@ -56,12 +56,12 @@ export function SectionHead({ no, label, plain, italic, side, dark }: { no?: str
   );
 }
 
-/** Card row: rounded photo, serif title, caption, full-width dark pill. A card with a `second` page shows two photos and two pills. */
+/** Card row: rounded photo, serif title, caption, full-width dark pill. */
 export function CardGrid({
   items,
   cols = 3,
 }: {
-  items: { photo: string; title: L; caption: L; to: string; cta?: L; badge?: ReactNode; second?: { photo: string; to: string; cta: L } }[];
+  items: { photo: string; title: L; caption: L; to: string; cta?: L; badge?: ReactNode }[];
   cols?: 2 | 3;
 }) {
   const { t } = useLang();
@@ -69,20 +69,15 @@ export function CardGrid({
     <div className={`grid gap-6 sm:grid-cols-2 ${cols === 3 ? 'lg:grid-cols-3' : ''}`}>
       {items.map((c, i) => (
         <Reveal key={c.to + i} delay={(i % 3) * 80} className="flex flex-col">
-          <div className={`relative grid aspect-[4/3.4] gap-1.5 overflow-hidden rounded-[var(--radius-card)] ${c.second ? 'grid-cols-2' : ''}`}>
-            {[c, ...(c.second ? [c.second] : [])].map((l) => (
-              <Link key={l.to} to={l.to} className="group block min-h-0 overflow-hidden bg-bone-2">
-                <Photo src={l.photo} size="thumb" alt={t(c.second && l.cta ? l.cta : c.title)} className="size-full object-cover transition-transform duration-[1.2s] group-hover:scale-[1.04]" />
-              </Link>
-            ))}
-            {c.badge && <span className="absolute top-3 left-3">{c.badge}</span>}
-          </div>
+          <Link to={c.to} className="group block overflow-hidden rounded-[var(--radius-card)] bg-bone-2">
+            <div className="relative aspect-[4/3.4] overflow-hidden">
+              <Photo src={c.photo} size="thumb" alt={t(c.title)} className="size-full object-cover transition-transform duration-[1.2s] group-hover:scale-[1.04]" />
+              {c.badge && <span className="absolute top-3 left-3">{c.badge}</span>}
+            </div>
+          </Link>
           <h3 className="headline mt-5 text-[1.65rem]">{t(c.title)}</h3>
           <p className="mt-1 flex-1 text-sm text-ink-soft">{t(c.caption)}</p>
-          <div className={`mt-5 grid gap-1.5 ${c.second ? 'grid-cols-2' : ''}`}>
-            <Pill to={c.to} full>{t(c.cta ?? { en: 'Explore', ml: 'കാണാം' })}</Pill>
-            {c.second && <Pill to={c.second.to} full>{t(c.second.cta)}</Pill>}
-          </div>
+          <Pill to={c.to} full className="mt-5">{t(c.cta ?? { en: 'Explore', ml: 'കാണാം' })}</Pill>
         </Reveal>
       ))}
     </div>

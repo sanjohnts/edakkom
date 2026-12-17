@@ -93,7 +93,7 @@ export default function Contribute() {
           en: 'Old photographs, family stories, school memories, festival dates, corrections — everything helps. Every submission is reviewed before it is published.',
           ml: 'പഴയ ഫോട്ടോകൾ, കുടുംബകഥകൾ, സ്കൂൾ ഓർമകൾ, ഉത്സവ തീയതികൾ, തിരുത്തുകൾ — എല്ലാം വിലപ്പെട്ടതാണ്. പ്രസിദ്ധീകരിക്കും മുമ്പ് ഓരോന്നും പരിശോധിക്കും.',
         }}
-        photo="old-family-portrait"
+        photo="old-paddy-field-hut"
       />
 
       <section className="py-20 sm:py-28">

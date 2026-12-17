@@ -9,6 +9,11 @@
       "source": "/en",
       "destination": "/?lang=en",
       "permanent": false
+    },
+    {
+      "source": "/religious-places",
+      "destination": "/culture",
+      "permanent": false
     }
   ],
   "rewrites": [

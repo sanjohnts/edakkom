@@ -66,6 +66,20 @@ export default function Churches() {
         </div>
       </SplitPanel>
 
+      <SplitPanel photo="church-golden-statue" flip>
+        <div>
+          <Label className="text-ink-faint">{t({ en: 'From our past', ml: 'നമ്മുടെ ഓർമകളിൽ' })}</Label>
+          <Headline plain={{ en: 'The old', ml: 'എടക്കോം' }} italic={{ en: 'church.', ml: 'പഴയ പള്ളി.' }} className="mt-4 text-[clamp(2.1rem,4vw,3.2rem)]" />
+          <p className="mt-5 leading-relaxed text-ink-soft">
+            {t({
+              en: 'Edakkom’s old church stands at the top of a wide flight of steps, with a golden statue above the door. This photo was taken in January 2025. Do you know when it was built, or have older photos of it? Please share them.',
+              ml: 'വീതിയേറിയ പടവുകൾക്കു മുകളിലാണ് എടക്കോമിലെ പഴയ പള്ളി; വാതിലിനു മുകളിൽ സ്വർണ്ണനിറത്തിലുള്ള രൂപം കാണാം. 2025 ജനുവരിയിൽ എടുത്ത ചിത്രം. പള്ളി പണിത വർഷം അറിയാമോ, പഴയ ഫോട്ടോകൾ കൈയിലുണ്ടോ? പങ്കുവെക്കൂ.',
+            })}
+          </p>
+        </div>
+        <Pill to="/contribute" className="self-start">{t({ en: 'Share a photo or story', ml: 'ഫോട്ടോയോ കഥയോ പങ്കുവെക്കാം' })}</Pill>
+      </SplitPanel>
+
       <section className="py-20 sm:py-28">
         <Container>
           <SectionHead
@@ -133,7 +147,7 @@ export default function Churches() {
             }}
           />
           <PlaceList places={RELIGIOUS.filter((p) => OTHERS.includes(p.id)).map((p) => ({ ...p, photo: undefined }))} />
-          <Pill to="/religious-places" tone="outline" className="mt-10">{t({ en: 'Temples and mosques of Edakkom', ml: 'എടക്കോമിലെ ക്ഷേത്രങ്ങളും മസ്ജിദുകളും' })}</Pill>
+          <Pill to="/culture" tone="outline" className="mt-10">{t({ en: 'Temples and mosques of Edakkom', ml: 'എടക്കോമിലെ ക്ഷേത്രങ്ങളും മസ്ജിദുകളും' })}</Pill>
         </Container>
       </section>
 
