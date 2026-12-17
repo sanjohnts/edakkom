@@ -162,15 +162,49 @@ export function LimeCta({
 /** Left/right inset that lines the carousel up with the page container. */
 const EDGE = 'max(clamp(1.25rem, 4vw, 3rem), calc((100vw - 1280px) / 2 + 3rem))';
 
-/** Horizontal photo row with arrows and a 01/06 counter. */
+/** How long each photo stays before the row moves on, and the rest after a visitor touches it. */
+const AUTO_MS = 3500;
+const REST_MS = 8000;
+
+/** Horizontal photo row that moves by itself, with arrows, a pause button and a 01/06 counter. */
 export function PhotoCarousel({ photos, no, label, plain, italic }: { photos: PhotoT[]; no: string; label: L; plain: L; italic?: L }) {
   const { t } = useLang();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const restUntil = useRef(0);
+  const rest = () => { restUntil.current = Date.now() + REST_MS; };
+
+  // Visitors who ask their device for less motion start with the row paused.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false);
+  }, []);
+
+  // Move one photo at a time, then back to the start. Waits while the row is
+  // off screen, under the mouse, or just used by the visitor.
+  useEffect(() => {
+    const el = track.current;
+    if (!el || !playing) return;
+    let visible = false;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.4 });
+    io.observe(el);
+    const id = window.setInterval(() => {
+      if (!visible || document.hidden || Date.now() < restUntil.current || el.matches(':hover')) return;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+      const [a, b] = Array.from(el.children) as HTMLElement[];
+      const step = a && b ? b.offsetLeft - a.offsetLeft : el.clientWidth;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
+    }, AUTO_MS);
+    return () => {
+      window.clearInterval(id);
+      io.disconnect();
+    };
+  }, [playing]);
 
   const go = (dir: number) => {
     const el = track.current;
     if (!el) return;
+    rest();
     const next = Math.max(0, Math.min(photos.length - 1, index + dir));
     const child = el.children[next] as HTMLElement | undefined;
     if (child) el.scrollTo({ left: child.offsetLeft - el.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft), behavior: 'smooth' });
@@ -210,10 +244,22 @@ export function PhotoCarousel({ photos, no, label, plain, italic }: { photos: Ph
               {pad(index + 1)} / {pad(photos.length)}
             </span>
             <button onClick={() => go(1)} className={btn} aria-label="Next">→</button>
+            <button
+              onClick={() => {
+                restUntil.current = 0;
+                setPlaying((p) => !p);
+              }}
+              className={btn}
+              aria-label={playing ? t({ en: 'Pause the photos', ml: 'ചിത്രങ്ങൾ നിർത്തുക' }) : t({ en: 'Play the photos', ml: 'ചിത്രങ്ങൾ ചലിപ്പിക്കുക' })}
+            >
+              <svg viewBox="0 0 12 12" className="size-3" fill="currentColor" aria-hidden="true">
+                <path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M3 1l8 5-8 5z'} />
+              </svg>
+            </button>
           </div>
         </div>
       </Container>
-      <div ref={track} className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto" style={{ paddingInline: EDGE, scrollPaddingInline: EDGE }}>
+      <div ref={track} onTouchStart={rest} onTouchMove={rest} onWheel={rest} onFocus={rest} className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto" style={{ paddingInline: EDGE, scrollPaddingInline: EDGE }}>
         {photos.map((p) => (
           <figure key={p.id} className="w-[80vw] shrink-0 snap-start sm:w-[46vw] lg:w-[30vw]">
             <div className="relative aspect-[4/4.4] overflow-hidden rounded-[var(--radius-card)] bg-bone-2">

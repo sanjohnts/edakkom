@@ -76,14 +76,23 @@ export const RELIGIOUS_GROUPS: { id: 'church' | 'temple' | 'mosque'; label: L }[
 // ——— Education ———
 export const SCHOOLS: Place[] = [
   {
-    id: 'christ-nagar-lp', distance: '0.6 km', status: 'directory', photo: 'christ-nagar-lp-school',
+    id: 'christ-nagar-lp', distance: '0.6 km', status: 'directory',
     name: { en: 'Christ Nagar LP School', ml: 'ക്രൈസ്റ്റ് നഗർ എൽ.പി. സ്കൂൾ' },
     kind: { en: 'Aided Lower Primary · Classes 1 to 4 · the local polling station', ml: 'എയ്ഡഡ് ലോവർ പ്രൈമറി · 1 മുതൽ 4 വരെ ക്ലാസുകൾ · പ്രാദേശിക പോളിങ് സ്റ്റേഷൻ' },
   },
   {
-    id: 'sv-up-muthathy', status: 'directory', photo: 'old-school-assembly',
-    name: { en: 'SV UP School, Muthathy', ml: 'എസ്.വി. യു.പി. സ്കൂൾ, മുത്തത്തി' },
-    kind: { en: 'Upper Primary · on the Methuramba – Chapparappadava – Kuttoor Road', ml: 'അപ്പർ പ്രൈമറി · മേത്തുരമ്പ – ചപ്പാരപ്പടവ് – കുറ്റൂർ റോഡ്' },
+    id: 'karippal-svup', status: 'directory',
+    name: { en: 'SVUP School, Karippal', ml: 'എസ്.വി.യു.പി. സ്കൂൾ, കരിപ്പാൽ' },
+    kind: { en: 'Upper Primary · Karippal', ml: 'അപ്പർ പ്രൈമറി · കരിപ്പാൽ' },
+  },
+  {
+    id: 'oxford-english', status: 'directory',
+    name: { en: 'Oxford English School, Karippal', ml: 'ഓക്സ്ഫോർഡ് ഇംഗ്ലീഷ് സ്കൂൾ, കരിപ്പാൽ' },
+    kind: { en: 'Co-educational CBSE school · Karippal', ml: 'ആൺകുട്ടികളും പെൺകുട്ടികളും പഠിക്കുന്ന സി.ബി.എസ്.ഇ. സ്കൂൾ · കരിപ്പാൽ' },
+    note: {
+      en: 'Established in 2003 and run by the Perumpadavu Educational Trust. CBSE Affiliation No. 930951.',
+      ml: '2003-ൽ സ്ഥാപിതം. നടത്തിപ്പ്: പെരുമ്പടവ് എജ്യുക്കേഷണൽ ട്രസ്റ്റ്. സി.ബി.എസ്.ഇ. അഫിലിയേഷൻ നമ്പർ: 930951.',
+    },
   },
   { id: 'kanaramvayal-anganwadi', status: 'directory', name: { en: 'Kanaramvayal Anganwadi', ml: 'കണാരംവയൽ അങ്കണവാടി' }, kind: { en: 'Pre-school', ml: 'പ്രീ-സ്കൂൾ' } },
   { id: 'misbahul-uloom', distance: '3.0 km', status: 'directory', name: { en: 'Misbahul Uloom Madrasa', ml: 'മിസ്ബാഹുൽ ഉലൂം മദ്രസ' }, kind: { en: 'Madrasa', ml: 'മദ്രസ' } },
@@ -91,9 +100,7 @@ export const SCHOOLS: Place[] = [
   { id: 'chapparapadavu-lp', distance: '3.3 km', status: 'directory', name: { en: 'Chapparappadava LP School', ml: 'ചപ്പാരപ്പടവ് എൽ.പി. സ്കൂൾ' }, kind: { en: 'Lower Primary', ml: 'ലോവർ പ്രൈമറി' } },
   { id: 'chapparapadavu-hss', distance: '3.5 km', status: 'directory', name: { en: 'Chapparappadava Higher Secondary School', ml: 'ചപ്പാരപ്പടവ് ഹയർ സെക്കൻഡറി സ്കൂൾ' }, kind: { en: 'Higher Secondary · near the panchayat office', ml: 'ഹയർ സെക്കൻഡറി · പഞ്ചായത്ത് ഓഫീസിനടുത്ത്' } },
   { id: 'kottakkanam-aup', distance: '3.8 km', status: 'directory', name: { en: 'Kottakkanam AUP School', ml: 'കോട്ടക്കാനം എ.യു.പി. സ്കൂൾ' }, kind: { en: 'Aided Upper Primary', ml: 'എയ്ഡഡ് അപ്പർ പ്രൈമറി' } },
-  { id: 'karippal-svup', status: 'directory', name: { en: 'Karippal SV UP School', ml: 'കരിപ്പാൽ എസ്.വി. യു.പി. സ്കൂൾ' }, kind: { en: 'Upper Primary · Karippal', ml: 'അപ്പർ പ്രൈമറി · കരിപ്പാൽ' } },
   { id: 'bvjm-hss', status: 'directory', name: { en: 'BVJM HSS Perumpadavu', ml: 'ബി.വി.ജെ.എം. എച്ച്.എസ്.എസ്., പെരുമ്പടവ്' }, kind: { en: 'Higher Secondary · Perumpadavu', ml: 'ഹയർ സെക്കൻഡറി · പെരുമ്പടവ്' } },
-  { id: 'oxford-english', status: 'directory', name: { en: 'Oxford English School', ml: 'ഓക്സ്ഫോർഡ് ഇംഗ്ലീഷ് സ്കൂൾ' }, kind: { en: 'CBSE school', ml: 'സി.ബി.എസ്.ഇ. സ്കൂൾ' } },
 ];
 
 /** Libraries & reading rooms — the vayanasala culture of North Malabar. */

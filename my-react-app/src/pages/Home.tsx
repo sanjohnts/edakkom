@@ -90,7 +90,7 @@ function ShareForm() {
 export default function Home() {
   useSeo('/');
   const { t, lang } = useLang();
-  const culture = ['theyyam-night-fire', 'theyyam-shrine-day', 'karkidaka-theyyam-paddy', 'theyyam-pair-chenda', 'floating-pookalam', 'theyyam-fire-sparks']
+  const culture = ['church-golden-statue', 'theyyam-night-fire', 'theyyam-shrine-day', 'karkidaka-theyyam-paddy', 'theyyam-pair-chenda', 'floating-pookalam', 'theyyam-fire-sparks']
     .map((id) => photoById(id)!)
     .filter(Boolean);
   const pair = PAIRS[0];
