@@ -9,7 +9,7 @@ import { PlaceList } from '../components/PlaceList';
 export default function Education() {
   useSeo('/education');
   const { t } = useLang();
-  const archive = PHOTOS.filter((p) => p.category === 'education' && p.id !== 'christ-nagar-lp-school');
+  const archive = PHOTOS.filter((p) => p.category === 'education' && !SCHOOLS.some((s) => s.photo === p.id));
   return (
     <>
       <PageHero

@@ -76,14 +76,15 @@ export const RELIGIOUS_GROUPS: { id: 'church' | 'temple' | 'mosque'; label: L }[
 // ——— Education ———
 export const SCHOOLS: Place[] = [
   {
-    id: 'christ-nagar-lp', distance: '0.6 km', status: 'directory',
+    id: 'christ-nagar-lp', distance: '0.6 km', status: 'directory', photo: 'christ-nagar-lp-school',
     name: { en: 'Christ Nagar LP School', ml: 'ക്രൈസ്റ്റ് നഗർ എൽ.പി. സ്കൂൾ' },
     kind: { en: 'Aided Lower Primary · Classes 1 to 4 · the local polling station', ml: 'എയ്ഡഡ് ലോവർ പ്രൈമറി · 1 മുതൽ 4 വരെ ക്ലാസുകൾ · പ്രാദേശിക പോളിങ് സ്റ്റേഷൻ' },
   },
   {
-    id: 'karippal-svup', status: 'directory',
+    id: 'karippal-svup', status: 'directory', photo: 'karippal-svup-school',
     name: { en: 'SVUP School, Karippal', ml: 'എസ്.വി.യു.പി. സ്കൂൾ, കരിപ്പാൽ' },
     kind: { en: 'Upper Primary · Karippal', ml: 'അപ്പർ പ്രൈമറി · കരിപ്പാൽ' },
+    note: { en: 'Full name: Karippal Someswari Vilasam UP School.', ml: 'മുഴുവൻ പേര്: കരിപ്പാൽ സോമേശ്വരി വിലാസം യു.പി. സ്കൂൾ.' },
   },
   {
     id: 'oxford-english', status: 'directory',
