@@ -3,7 +3,7 @@ import { useSeo } from '../lib/seo';
 import { LIBRARIES, mapsLink, SCHOOLS, SCHOOL_PROFILE_FIELDS } from '../data/places';
 import { PHOTOS } from '../data/photos';
 import { Container, Headline, Label, Photo, Pill, Reveal, Row } from '../components/ui';
-import { PageHero, SectionHead, SplitPanel, Steps } from '../components/sections';
+import { PageHero, SectionHead, Steps } from '../components/sections';
 import { PlaceList } from '../components/PlaceList';
 
 export default function Education() {
@@ -21,10 +21,11 @@ export default function Education() {
           en: 'Schools, madrasas, colleges and reading rooms in and around Edakkom — with their history, teachers and alumni memories.',
           ml: 'എടക്കോമിലും ചുറ്റുമുള്ള സ്കൂളുകളും മദ്രസകളും കോളേജുകളും വായനശാലകളും — അവയുടെ ചരിത്രവും അധ്യാപകരും പൂർവവിദ്യാർത്ഥികളുടെ ഓർമകളും.',
         }}
-        photo="old-classroom-malayalam"
+        photo="christ-nagar-lp-school"
       />
 
-      <SplitPanel photo="christ-nagar-lp-school">
+      <section className="px-3 sm:px-4">
+        <div className="grid gap-10 rounded-[var(--radius-card)] bg-paper p-8 sm:p-12 lg:grid-cols-2 lg:gap-16 lg:p-16">
         <div>
           <Label className="text-ink-faint">{t({ en: 'The school in Edakkom', ml: 'എടക്കോമിലെ സ്കൂൾ' })}</Label>
           <Headline plain={{ en: 'Christ Nagar', ml: 'ക്രൈസ്റ്റ് നഗർ' }} italic={{ en: 'LP School.', ml: 'എൽ.പി. സ്കൂൾ.' }} className="mt-4 text-[clamp(2.1rem,4vw,3.2rem)]" />
@@ -46,7 +47,8 @@ export default function Education() {
             <Pill to="/churches" tone="outline">{t({ en: 'Edakkom church', ml: 'എടക്കോം പള്ളി' })}</Pill>
           </div>
         </div>
-      </SplitPanel>
+        </div>
+      </section>
 
       <section className="pt-20 sm:pt-28">
         <Container>

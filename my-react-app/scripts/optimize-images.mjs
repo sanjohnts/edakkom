@@ -33,7 +33,7 @@ const MAP = {
   16: 'floating-pookalam',
   18: 'theyyam-night-fire',
   20: 'old-paddy-field-hut',
-  21: 'old-classroom-malayalam',
+  // 21 (old classroom) was removed from the site on purpose
   22: 'old-ploughing-umbrella',
   23: 'old-road-roller',
   24: 'old-family-portrait',

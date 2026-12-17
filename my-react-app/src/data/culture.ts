@@ -105,9 +105,9 @@ export const PAIRS: Pair[] = [
     note: { en: 'From mud lanes levelled by hand to tarred roads with bridges and bus routes.', ml: 'കൈകൊണ്ട് നിരപ്പാക്കിയ മൺവഴികളിൽ നിന്ന് പാലങ്ങളും ബസ് റൂട്ടുകളുമുള്ള ടാർ റോഡുകളിലേക്ക്.' },
   },
   {
-    id: 'learning', before: 'old-classroom-malayalam', after: 'onam-pookalam-hall',
+    id: 'learning', before: 'old-school-assembly', after: 'onam-pookalam-hall',
     title: { en: 'Learning together', ml: 'ഒരുമിച്ചുള്ള പഠനം' },
-    beforeLabel: { en: 'Letters on the floor mat', ml: 'പായയിലെ അക്ഷരങ്ങൾ' }, afterLabel: { en: 'Onam at the institute', ml: 'സ്ഥാപനത്തിലെ ഓണം' },
+    beforeLabel: { en: 'School assembly, c. 1930s', ml: 'സ്കൂൾ അസംബ്ലി, 1930-കൾ' }, afterLabel: { en: 'Onam at the institute', ml: 'സ്ഥാപനത്തിലെ ഓണം' },
     note: { en: 'Classrooms changed, the language and the festivals stayed.', ml: 'ക്ലാസ്മുറികൾ മാറി; ഭാഷയും ആഘോഷങ്ങളും നിലനിന്നു.' },
   },
 ];

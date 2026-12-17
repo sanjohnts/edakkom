@@ -46,7 +46,7 @@ export const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'pre-independence', when: '1900 – 1947', status: 'to-verify', research: true, photo: 'old-classroom-malayalam',
+    id: 'pre-independence', when: '1900 – 1947', status: 'to-verify', research: true, photo: 'old-school-gymnastics',
     title: { en: 'Life before Independence', ml: 'സ്വാതന്ത്ര്യത്തിനു മുമ്പുള്ള ജീവിതം' },
     body: {
       en: 'Schools, reading rooms, roads and farming in the British period. We are collecting oral histories about education, transport, occupations and daily life in Edakkom during these years.',

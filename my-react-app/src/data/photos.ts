@@ -219,11 +219,6 @@ export const PHOTOS: Photo[] = [
     },
   },
   {
-    id: 'old-classroom-malayalam', src: 'old-classroom-malayalam', category: 'education', era: 'old', status: 'reference', year: 'c. 1930s',
-    title: { en: 'Learning the Malayalam letters', ml: 'മലയാള അക്ഷരം പഠിക്കുന്നു' },
-    caption: { en: 'A teacher points to letters on the blackboard; children sit on mats with letters before them.', ml: 'ബോർഡിലെ അക്ഷരങ്ങൾ ടീച്ചർ ചൂണ്ടുന്നു; പായയിലിരുന്ന് കുട്ടികൾ പഠിക്കുന്നു.' },
-  },
-  {
     id: 'old-school-assembly', src: 'old-school-assembly', category: 'education', era: 'old', status: 'reference', year: 'c. 1930s',
     title: { en: 'School assembly', ml: 'സ്കൂൾ അസംബ്ലി' },
     caption: { en: 'Pupils line up in front of a tiled school building.', ml: 'ഓടിട്ട സ്കൂൾ കെട്ടിടത്തിനു മുന്നിൽ വരിനിൽക്കുന്ന കുട്ടികൾ.' },

@@ -19,7 +19,7 @@ export default function Religious() {
           en: 'Kavus with their Theyyams, Catholic parishes of the settler years, and juma masjids — the places where the communities of Edakkom gather.',
           ml: 'തെയ്യങ്ങളുള്ള കാവുകൾ, കുടിയേറ്റ കാലത്തെ കത്തോലിക്കാ ഇടവകകൾ, ജുമാ മസ്ജിദുകൾ — എടക്കോമിലെ സമൂഹങ്ങൾ ഒത്തുചേരുന്ന ഇടങ്ങൾ.',
         }}
-        photo="temple-festival-umbrellas"
+        photo="theyyam-shrine-day"
       />
       <section className="py-20 sm:py-28">
         <Container>
@@ -58,7 +58,7 @@ export default function Religious() {
         </Container>
       </section>
       <LimeCta
-        photo="theyyam-shrine-day"
+        photo="edakkom-aerial"
         kicker={{ en: 'Committees, parishes and families — send us the history, festival dates and old photos of your place of worship.', ml: 'കമ്മിറ്റികളും ഇടവകകളും കുടുംബങ്ങളും — നിങ്ങളുടെ ആരാധനാലയത്തിന്റെ ചരിത്രവും ഉത്സവ തീയതികളും പഴയ ഫോട്ടോകളും അയക്കൂ.' }}
         plain={{ en: 'Share', ml: 'ചരിത്രം' }}
         italic={{ en: 'its history.', ml: 'പങ്കുവെക്കൂ.' }}
