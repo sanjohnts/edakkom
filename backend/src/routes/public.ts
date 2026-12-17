@@ -71,6 +71,7 @@ async function contestSettings() {
     entries_close: String(doc?.entries_close ?? DEFAULT_CLOSE),
     votes_close: String(doc?.votes_close ?? DEFAULT_CLOSE),
     results_published: Boolean(doc?.results_published ?? false),
+    auto_approve: Boolean(doc?.auto_approve ?? false),
   };
 }
 
@@ -124,6 +125,17 @@ publicRouter.get('/contest/entries', async (_req, res) => {
   }
 });
 
+/** Which of these entries (?ids=a,b) are still waiting for approval: lets a sender's browser keep showing their own entry. */
+publicRouter.get('/contest/waiting', async (req, res) => {
+  try {
+    const ids = String(req.query.ids ?? '').split(',').filter((x) => /^[a-f0-9]{24}$/.test(x)).slice(0, 20);
+    const docs = ids.length ? await ContestEntry.find({ _id: { $in: ids }, status: 'pending', deleted_at: null }).select('_id') : [];
+    res.json(docs.map((d) => String(d._id)));
+  } catch (err) {
+    sendError(res, err, 'Failed to check entries');
+  }
+});
+
 const MAX_PHOTOS = 3;
 const MAX_ENTRIES_PER_PHONE = 5;
 
@@ -136,7 +148,8 @@ function isOurUpload(url: string) {
 
 publicRouter.post('/contest/entries', rateLimit('entry', 5, 60 * 60_000), async (req, res) => {
   try {
-    if (hasPassed((await contestSettings()).entries_close)) {
+    const settings = await contestSettings();
+    if (hasPassed(settings.entries_close)) {
       res.status(403).json({ error: 'Entries for the contest have closed.' });
       return;
     }
@@ -181,10 +194,10 @@ publicRouter.post('/contest/entries', rateLimit('entry', 5, 60 * 60_000), async 
       video_path: video,
       video_public_id: b.video_public_id ? text(b.video_public_id, 300) : null,
       language: b.language === 'en' ? 'en' : 'ml',
-      status: 'pending',
+      status: settings.auto_approve ? 'approved' : 'pending',
     });
     // Only confirm it arrived: the entry holds the sender's phone number.
-    res.status(201).json({ id: String(doc._id), status: 'pending' });
+    res.status(201).json({ id: String(doc._id), status: doc.status });
   } catch (err) {
     sendError(res, err, 'Failed to submit contest entry');
   }

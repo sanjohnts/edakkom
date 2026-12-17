@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useLocation } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { apiFetch, AUTH_EVENT, isBackendConnected, MAX_UPLOAD_MB, publicPhotoUrl, publicVideoUrl, setToken, type AuthUser } from '../lib/api';
+import { apiFetch, AUTH_EVENT, isBackendConnected, MAX_UPLOAD_MB, publicVideoUrl, setToken, sizedPhoto, type AuthUser } from '../lib/api';
 import { CONTACT } from '../data/site';
 import { CONTEST, CONTEST_CATEGORIES, PRIZES, categoryLabel, type ContestCategory } from '../data/contest';
 import {
-  DEFAULT_SETTINGS, castVote, checkFiles, loadMyVotes, loadPublicEntries, loadSettings, loadVoter, peoplesChoice, removeVote,
+  DEFAULT_SETTINGS, castVote, checkFiles, loadMyVotes, loadMyWaiting, loadPublicEntries, loadSettings, loadVoter, peoplesChoice, removeVote,
   signOutVoter, submitEntry,
   type ContestSettings, type MyVotes, type PublicEntry, type Voter,
 } from '../lib/contest';
@@ -43,6 +43,7 @@ export default function ChristmasContest() {
   const { hash } = useLocation();
   const [settings, setSettings] = useState<ContestSettings>(DEFAULT_SETTINGS);
   const [entries, setEntries] = useState<PublicEntry[]>([]);
+  const [waiting, setWaiting] = useState<PublicEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [myVotes, setMyVotes] = useState<MyVotes>({});
   const [voter, setVoter] = useState<Voter | null>(null);
@@ -50,9 +51,10 @@ export default function ChristmasContest() {
 
   const refresh = useCallback(async () => {
     try {
-      const [s, e, v, who] = await Promise.all([loadSettings(), loadPublicEntries(), loadMyVotes(), loadVoter()]);
+      const [s, e, v, who, mine] = await Promise.all([loadSettings(), loadPublicEntries(), loadMyVotes(), loadVoter(), loadMyWaiting()]);
       setSettings(s);
       setEntries(e);
+      setWaiting(mine.filter((m) => !e.some((x) => x.id === m.id)));
       setMyVotes(v);
       setVoter(who);
     } catch {
@@ -175,9 +177,9 @@ export default function ChristmasContest() {
         </Container>
       </section>
 
-      <Entries entries={entries} loaded={loaded} myVotes={myVotes} voter={voter} votingOpen={votingOpen} onChange={refresh} />
+      <Entries entries={entries} waiting={waiting} checked={!settings.auto_approve} loaded={loaded} myVotes={myVotes} voter={voter} votingOpen={votingOpen} onChange={refresh} />
 
-      <EnterForm open={entriesOpen} />
+      <EnterForm open={entriesOpen} onSent={refresh} />
 
       {/* ——— How to enter and rules ——— */}
       <section className="pb-24">
@@ -232,7 +234,7 @@ function Winners({ entries }: { entries: PublicEntry[] }) {
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map(({ cat, label, e }) => (
               <a key={`${e.id}${label.en}`} href={`#entry-${e.id}`} className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-4 rounded-2xl bg-ivory/8 p-3 hover:bg-ivory/12">
-                <img src={publicPhotoUrl(e.photo_paths[0])} alt="" className="aspect-square w-full rounded-xl object-cover" />
+                <img src={sizedPhoto(e.photo_paths[0], 800)} alt="" className="aspect-square w-full rounded-xl object-cover" />
                 <span>
                   <span className="block text-sm font-medium" style={{ color: GOLD }}>{t(cat)} · {t(label)}</span>
                   <span className="block font-medium">{e.title}</span>
@@ -248,11 +250,11 @@ function Winners({ entries }: { entries: PublicEntry[] }) {
 }
 
 /* ——— Entries and voting ——— */
-function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { entries: PublicEntry[]; loaded: boolean; myVotes: MyVotes; voter: Voter | null; votingOpen: boolean; onChange: () => Promise<void> }) {
+function Entries({ entries, waiting, checked, loaded, myVotes, voter, votingOpen, onChange }: { entries: PublicEntry[]; waiting: PublicEntry[]; checked: boolean; loaded: boolean; myVotes: MyVotes; voter: Voter | null; votingOpen: boolean; onChange: () => Promise<void> }) {
   const { t } = useLang();
   const [picked, setCat] = useState<ContestCategory | null>(null);
   // Until the visitor picks a category, show the first one that has entries.
-  const cat: ContestCategory = picked ?? CONTEST_CATEGORIES.find((c) => entries.some((e) => e.category === c.id))?.id ?? 'tree';
+  const cat: ContestCategory = picked ?? CONTEST_CATEGORIES.find((c) => [...waiting, ...entries].some((e) => e.category === c.id))?.id ?? 'tree';
   const [open, setOpen] = useState<PublicEntry | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
@@ -261,7 +263,8 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
   const [authBusy, setAuthBusy] = useState(false);
   const [authErr, setAuthErr] = useState('');
   const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
-  const list = entries.filter((e) => e.category === cat);
+  const isWaiting = (e: PublicEntry) => waiting.some((w) => w.id === e.id);
+  const list = [...waiting, ...entries].filter((e) => e.category === cat);
 
   function closeAuth() {
     setAuthOpen(false);
@@ -320,6 +323,7 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
   }
 
   const voteButton = (e: PublicEntry) => {
+    if (isWaiting(e)) return <span className="rounded-full bg-[#e2a93a]/25 px-3 py-1.5 text-xs font-medium text-[#5c3d00]">{t({ en: 'Waiting for approval', ml: 'അനുമതി കാത്തിരിക്കുന്നു' })}</span>;
     const mine = myVotes[e.category] === e.id;
     if (!votingOpen && !mine) return null;
     return (
@@ -397,7 +401,7 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
                 aria-pressed={cat === c.id}
                 className={`rounded-full border px-4 py-2.5 text-sm font-medium transition-colors ${cat === c.id ? 'border-ink bg-ink text-bone' : 'border-ink/20 hover:border-ink'}`}
               >
-                {t(c.label)} <span className="opacity-60">{entries.filter((e) => e.category === c.id).length}</span>
+                {t(c.label)} <span className="opacity-60">{[...waiting, ...entries].filter((e) => e.category === c.id).length}</span>
               </button>
             ))}
           </div>
@@ -415,7 +419,7 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
             {list.map((e) => (
               <article key={e.id} id={`entry-${e.id}`} className="scroll-mt-28 overflow-hidden rounded-2xl bg-paper">
                 <button type="button" onClick={() => setOpen(e)} className="relative block aspect-[4/5] w-full overflow-hidden" aria-label={t({ en: `See all photos of ${e.title}`, ml: `${e.title} — എല്ലാ ഫോട്ടോകളും കാണൂ` })}>
-                  <img src={publicPhotoUrl(e.photo_paths[0])} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+                  <img src={sizedPhoto(e.photo_paths[0], 800)} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
                   {(e.photo_paths.length > 1 || e.video_path) && (
                     <span className="absolute top-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs text-white">
                       {e.photo_paths.length} {t({ en: e.photo_paths.length > 1 ? 'photos' : 'photo', ml: 'ഫോട്ടോ' })}{e.video_path ? ` · ${t({ en: 'video', ml: 'വീഡിയോ' })}` : ''}
@@ -442,7 +446,7 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
                   ? t({ en: 'Entries will appear here.', ml: 'എൻട്രികൾ ഇവിടെ കാണാം.' })
                   : t({ en: 'No entries yet. Be the first.', ml: 'ഇതുവരെ എൻട്രികളില്ല. ആദ്യം നിങ്ങളാകൂ.' })}
               </p>
-              <p className="mt-2 text-ink-soft">{t({ en: 'Every entry is checked before it is shown here.', ml: 'ഓരോ എൻട്രിയും പരിശോധിച്ച ശേഷമാണ് ഇവിടെ കാണിക്കുക.' })}</p>
+              {checked && <p className="mt-2 text-ink-soft">{t({ en: 'Every entry is checked before it is shown here.', ml: 'ഓരോ എൻട്രിയും പരിശോധിച്ച ശേഷമാണ് ഇവിടെ കാണിക്കുക.' })}</p>}
             </div>
           </div>
         )}
@@ -477,7 +481,7 @@ function EntryViewer({ entry: e, onClose, vote }: { entry: PublicEntry; onClose:
         {e.description && <p className="mt-4 leading-relaxed whitespace-pre-wrap">{e.description}</p>}
         <div className="mt-5 grid gap-3">
           {e.video_path && <video src={publicVideoUrl(e.video_path)} controls playsInline preload="metadata" className="max-h-[70vh] w-full rounded-2xl bg-black" />}
-          {e.photo_paths.map((p) => <img key={p} src={publicPhotoUrl(p)} alt="" className="w-full rounded-2xl" />)}
+          {e.photo_paths.map((p) => <img key={p} src={sizedPhoto(p, 1600)} alt="" className="w-full rounded-2xl" />)}
         </div>
         <div className="mt-5 flex items-center justify-between gap-3">
           <span className="text-ink-soft">{e.votes} {t({ en: e.votes === 1 ? 'vote' : 'votes', ml: 'വോട്ട്' })}</span>
@@ -489,7 +493,8 @@ function EntryViewer({ entry: e, onClose, vote }: { entry: PublicEntry; onClose:
 }
 
 /* ——— Entry form ——— */
-function EnterForm({ open }: { open: boolean }) {
+function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void> }) {
+  const [live, setLive] = useState(false); // the last entry is already showing to everyone
   const { t, lang } = useLang();
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -527,7 +532,7 @@ function EnterForm({ open }: { open: boolean }) {
     setState('sending');
     setError('');
     try {
-      await submitEntry(
+      const status = await submitEntry(
         {
           category: d.get('category') as ContestCategory,
           title: String(d.get('title') || '').trim(),
@@ -544,7 +549,9 @@ function EnterForm({ open }: { open: boolean }) {
       form.reset();
       setPhotos([]);
       setVideo(null);
+      setLive(status === 'approved');
       setState('done');
+      void onSent();
     } catch (x) {
       const m = x instanceof Error ? x.message : String(x);
       setError(/row-level security|policy/i.test(m) ? t({ en: 'Entries have closed.', ml: 'എൻട്രികൾ അവസാനിച്ചു.' }) : m);
@@ -569,7 +576,9 @@ function EnterForm({ open }: { open: boolean }) {
         ) : state === 'done' ? (
           <div className="mt-8 rounded-2xl bg-lime p-10 text-center">
             <p className="headline text-4xl">{t({ en: 'Thank you!', ml: 'നന്ദി!' })}</p>
-            <p className="mx-auto mt-3 max-w-md">{t({ en: 'Your entry has reached us. It will appear on this page after a quick check.', ml: 'നിങ്ങളുടെ എൻട്രി ലഭിച്ചു. പരിശോധനയ്ക്കു ശേഷം ഈ പേജിൽ കാണാം.' })}</p>
+            <p className="mx-auto mt-3 max-w-md">{live
+              ? t({ en: 'Your entry is now on this page. Share it and ask for votes!', ml: 'നിങ്ങളുടെ എൻട്രി ഇപ്പോൾ ഈ പേജിലുണ്ട്. പങ്കുവെച്ച് വോട്ട് ചോദിക്കൂ!' })
+              : t({ en: 'Your entry has reached us. You can see it above; everyone else will see it after a quick check.', ml: 'നിങ്ങളുടെ എൻട്രി ലഭിച്ചു. നിങ്ങൾക്ക് അത് മുകളിൽ കാണാം; പരിശോധനയ്ക്കു ശേഷം എല്ലാവർക്കും കാണാം.' })}</p>
             <Pill onClick={() => setState('idle')} tone="dark" className="mt-6">{t({ en: 'Send another entry', ml: 'മറ്റൊരു എൻട്രി അയക്കൂ' })}</Pill>
           </div>
         ) : (
@@ -592,9 +601,9 @@ function EnterForm({ open }: { open: boolean }) {
               <fieldset>
                 <legend className="label text-ink-faint">{t({ en: 'Category', ml: 'വിഭാഗം' })} *</legend>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {CONTEST_CATEGORIES.map((c, i) => (
+                  {CONTEST_CATEGORIES.map((c) => (
                     <label key={c.id} className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-ink/10 bg-bone p-4 has-[:checked]:border-[#b3141e]">
-                      <input type="radio" name="category" value={c.id} defaultChecked={i === 0} className="size-5 accent-[#b3141e]" />
+                      <input type="radio" name="category" value={c.id} required className="size-5 accent-[#b3141e]" />
                       <span className="font-medium">{t(c.label)}</span>
                     </label>
                   ))}

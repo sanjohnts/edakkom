@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { deleteContestEntry, getContestSettings, listContestEntries, photoUrl, updateContestEntry, updateContestSettings, videoUrl } from './db';
+import { deleteContestEntry, getContestSettings, listContestEntries, updateContestEntry, updateContestSettings, videoUrl } from './db';
+import { sizedPhoto } from './api';
 import { CONTEST_CATEGORIES, categoryLabel, peoplesChoice, type ContestCategory, type ContestEntry, type ContestSettings } from './constants';
 import { GiftBox } from './ContestArt';
 import { card, Chip, danger, Empty, light, Meta, pill, primary, quiet, SectionHead, Tab, timeAgo } from './ui';
@@ -67,6 +68,13 @@ export function ContestAdmin() {
     run(() => updateContestSettings({ results_published: next }));
   }
 
+  function toggleAuto() {
+    if (!settings) return;
+    const next = !settings.auto_approve;
+    if (next && !window.confirm('Show new entries on the contest page straight away, before you check them? Anyone can send photos. You can still reject or delete an entry afterwards.')) return;
+    run(() => updateContestSettings({ auto_approve: next }));
+  }
+
   const approved = rows.filter((r) => r.status === 'approved');
   const shown = rows
     .filter((r) => (cat === 'all' || r.category === cat) && r.status === status)
@@ -128,6 +136,20 @@ export function ContestAdmin() {
         )}
       </section>
 
+      {settings && (
+        <div className={`${card} mt-8 flex flex-wrap items-center justify-between gap-4 p-5`}>
+          <div>
+            <p className="font-medium text-ivory">New entries: {settings.auto_approve ? 'shown straight away' : 'wait for your approval'}</p>
+            <p className="mt-1 text-sm text-ivory/55">
+              {settings.auto_approve ? 'Photos appear on the contest page as soon as they are sent. Reject any that do not belong.' : 'An entry appears on the contest page, and can get votes, only after you approve it.'}
+            </p>
+          </div>
+          <button disabled={busy} onClick={toggleAuto} className={settings.auto_approve ? quiet : primary}>
+            {settings.auto_approve ? 'Check entries first' : 'Show new entries straight away'}
+          </button>
+        </div>
+      )}
+
       <div className="mt-8 flex flex-wrap items-center gap-2">
         {(['all', 'tree', 'crib'] as const).map((k) => (
           <Tab key={k} on={cat === k} onClick={() => setCat(k)}>
@@ -158,7 +180,7 @@ export function ContestAdmin() {
             <div className="grid grid-cols-3 gap-2">
               {r.photo_paths.map((p, i) => (
                 <button key={p} type="button" onClick={() => setBig(p)} className={`overflow-hidden rounded-2xl bg-coal ${i === 0 ? 'col-span-3' : ''}`}>
-                  <img src={photoUrl(p)} alt="" className={`w-full object-cover transition-transform duration-500 hover:scale-105 ${i === 0 ? 'aspect-[4/5]' : 'aspect-square'}`} />
+                  <img src={sizedPhoto(p, 800)} alt="" className={`w-full object-cover transition-transform duration-500 hover:scale-105 ${i === 0 ? 'aspect-[4/5]' : 'aspect-square'}`} />
                 </button>
               ))}
               {r.video_path && <video src={videoUrl(r.video_path)} controls playsInline preload="metadata" className="col-span-3 max-h-80 w-full rounded-2xl bg-black" />}
@@ -218,7 +240,7 @@ export function ContestAdmin() {
 
       {big && (
         <div role="dialog" aria-modal="true" onClick={() => setBig(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6">
-          <img src={photoUrl(big)} alt="" className="max-h-full max-w-full rounded-2xl" />
+          <img src={sizedPhoto(big, 1600)} alt="" className="max-h-full max-w-full rounded-2xl" />
           <button className={`${light} absolute top-5 right-5`}>Close ✕</button>
         </div>
       )}

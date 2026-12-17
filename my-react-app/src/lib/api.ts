@@ -104,3 +104,11 @@ export function publicPhotoUrl(path: string) {
 export function publicVideoUrl(path: string) {
   return path;
 }
+
+/**
+ * A Cloudinary photo resized for the screen, in a format the browser can show:
+ * phone originals can be many MB, or HEIC, which Chrome cannot display.
+ */
+export function sizedPhoto(url: string, width: number) {
+  return url.startsWith('https://res.cloudinary.com/') ? url.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_limit,w_${width}/`) : url;
+}

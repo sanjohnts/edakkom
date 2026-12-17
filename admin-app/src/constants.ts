@@ -34,7 +34,7 @@ export type ContestEntry = {
   prize: 1 | 2 | null;
 };
 
-export type ContestSettings = { entries_close: string; votes_close: string; results_published: boolean };
+export type ContestSettings = { entries_close: string; votes_close: string; results_published: boolean; auto_approve?: boolean };
 
 export function peoplesChoice<T extends { category: ContestCategory; votes: number; created_at: string }>(list: T[], cat: ContestCategory) {
   return list

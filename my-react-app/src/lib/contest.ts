@@ -22,7 +22,7 @@ export type ContestEntry = Omit<PublicEntry, 'votes' | 'prize'> & {
   prize: 1 | 2 | null;
 };
 
-export type ContestSettings = { entries_close: string; votes_close: string; results_published: boolean };
+export type ContestSettings = { entries_close: string; votes_close: string; results_published: boolean; auto_approve?: boolean };
 
 export const DEFAULT_SETTINGS: ContestSettings = {
   entries_close: CONTEST.entriesClose,
@@ -44,6 +44,40 @@ export async function loadSettings(): Promise<ContestSettings> {
 export async function loadPublicEntries(): Promise<PublicEntry[]> {
   if (!isBackendConnected) return [];
   return apiFetch<PublicEntry[]>('/api/contest/entries');
+}
+
+/* ——— The visitor's own entries, remembered in this browser until they are approved ——— */
+const MINE_KEY = 'edakkom-my-entries';
+
+function readMine(): PublicEntry[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(MINE_KEY) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeMine(list: PublicEntry[]) {
+  try {
+    localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, 20)));
+  } catch {
+    /* storage is off: the entry still reached the server */
+  }
+}
+
+/** This visitor's entries still waiting for approval; ones since approved, rejected or deleted are dropped. */
+export async function loadMyWaiting(): Promise<PublicEntry[]> {
+  const mine = readMine();
+  if (!isBackendConnected || !mine.length) return [];
+  try {
+    const waiting = await apiFetch<string[]>(`/api/contest/waiting?ids=${mine.map((e) => e.id).join(',')}`);
+    const left = mine.filter((e) => waiting.includes(e.id));
+    writeMine(left);
+    return left;
+  } catch {
+    return mine;
+  }
 }
 
 export function peoplesChoice<T extends { category: ContestCategory; votes: number; created_at: string }>(list: T[], cat: ContestCategory) {
@@ -126,7 +160,7 @@ export async function submitEntry(e: NewEntry, onStep?: (done: number, total: nu
   const videoUp = e.video ? await uploadToCloudinary(e.video, 'edakkom/contest') : null;
   if (e.video) onStep?.(++done, total);
 
-  await apiFetch('/api/contest/entries', {
+  const saved = await apiFetch<{ id: string; status: ContestEntry['status'] }>('/api/contest/entries', {
     method: 'POST',
     body: JSON.stringify({
       category: e.category,
@@ -142,4 +176,12 @@ export async function submitEntry(e: NewEntry, onStep?: (done: number, total: nu
       language: e.language,
     }),
   });
+  if (saved.status === 'pending') {
+    const own: PublicEntry = {
+      id: saved.id, created_at: new Date().toISOString(), category: e.category, title: e.title, description: e.description || null,
+      name: e.name, place: e.place, photo_paths, video_path: videoUp?.url ?? null, votes: 0, prize: null,
+    };
+    writeMine([own, ...readMine()]);
+  }
+  return saved.status;
 }
