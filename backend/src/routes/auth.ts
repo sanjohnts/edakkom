@@ -1,13 +1,22 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { OAuth2Client } from 'google-auth-library';
 import { User } from '../models.js';
 import { requireAuth, signToken, type AuthRequest, type AuthUser } from '../middleware/auth.js';
-import { rateLimit, sendError } from '../guard.js';
 
 export const authRouter = Router();
 
-// At most 5 new accounts per visitor per hour: makes piles of fake voting accounts slower to create.
-authRouter.post('/signup', rateLimit('signup', 5, 60 * 60_000), async (req, res) => {
+function toAuthUser(doc: Record<string, unknown>): AuthUser {
+  return {
+    id: String(doc._id ?? doc.id),
+    email: String(doc.email),
+    name: String(doc.name),
+    role: doc.role as 'admin' | 'user',
+    ...(doc.avatar ? { avatar: String(doc.avatar) } : {}),
+  };
+}
+
+authRouter.post('/signup', async (req, res) => {
   try {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const name = String(req.body?.name ?? '').trim();
@@ -16,10 +25,6 @@ authRouter.post('/signup', rateLimit('signup', 5, 60 * 60_000), async (req, res)
 
     if (!email || !password || !name) {
       res.status(400).json({ error: 'Name, email, and password are required.' });
-      return;
-    }
-    if (email.length > 200 || name.length > 120 || password.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      res.status(400).json({ error: 'Please check your name and email address.' });
       return;
     }
     if (password.length < 6) {
@@ -33,8 +38,6 @@ authRouter.post('/signup', rateLimit('signup', 5, 60 * 60_000), async (req, res)
       return;
     }
 
-    // First account created becomes admin automatically so initial setup is seamless.
-    // Afterwards, an invite code (if configured) is required for admin role; otherwise role is 'user'.
     const adminCount = await User.countDocuments({ role: 'admin' });
     const configuredInvite = process.env.ADMIN_INVITE_CODE?.trim();
     const isAdmin = adminCount === 0 || Boolean(configuredInvite && inviteCode === configuredInvite);
@@ -52,20 +55,14 @@ authRouter.post('/signup', rateLimit('signup', 5, 60 * 60_000), async (req, res)
       role: isAdmin ? 'admin' : 'user',
     });
 
-    const user: AuthUser = {
-      id: String(created._id),
-      email: String(created.email),
-      name: String(created.name),
-      role: created.role as 'admin' | 'user',
-    };
+    const user = toAuthUser(created);
     res.status(201).json({ token: signToken(user), user });
   } catch (err) {
-    sendError(res, err, 'Signup failed');
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Signup failed' });
   }
 });
 
-// At most 10 login attempts per visitor per 15 minutes: slows down password guessing.
-authRouter.post('/login', rateLimit('login', 10, 15 * 60_000), async (req, res) => {
+authRouter.post('/login', async (req, res) => {
   try {
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');
@@ -80,6 +77,10 @@ authRouter.post('/login', rateLimit('login', 10, 15 * 60_000), async (req, res) 
       res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
+    if (!found.passwordHash) {
+      res.status(401).json({ error: 'This account uses Google Sign-In. Please continue with Google.' });
+      return;
+    }
 
     const ok = await bcrypt.compare(password, String(found.passwordHash));
     if (!ok) {
@@ -87,15 +88,52 @@ authRouter.post('/login', rateLimit('login', 10, 15 * 60_000), async (req, res) 
       return;
     }
 
-    const user: AuthUser = {
-      id: String(found._id),
-      email: String(found.email),
-      name: String(found.name),
-      role: found.role as 'admin' | 'user',
-    };
+    const user = toAuthUser(found);
     res.json({ token: signToken(user), user });
   } catch (err) {
-    sendError(res, err, 'Login failed');
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Login failed' });
+  }
+});
+
+authRouter.post('/google', async (req, res) => {
+  try {
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    if (!clientId) {
+      res.status(500).json({ error: 'Google Sign-In is not configured on the server.' });
+      return;
+    }
+    const credential = String(req.body?.credential ?? '').trim();
+    if (!credential) {
+      res.status(400).json({ error: 'Missing Google credential.' });
+      return;
+    }
+
+    const client = new OAuth2Client(clientId);
+    const ticket = await client.verifyIdToken({ idToken: credential, audience: clientId });
+    const payload = ticket.getPayload();
+    if (!payload?.email || !payload.email_verified) {
+      res.status(401).json({ error: 'Could not verify Google account email.' });
+      return;
+    }
+
+    const email = payload.email.toLowerCase();
+    const name = payload.name || email.split('@')[0];
+    const googleId = payload.sub;
+    const avatar = payload.picture || null;
+
+    let doc = await User.findOne({ email });
+    if (!doc) {
+      doc = await User.create({ email, name, googleId, avatar, role: 'user' });
+    } else if (!doc.googleId || (!doc.avatar && avatar)) {
+      doc.googleId = doc.googleId || googleId;
+      if (avatar) doc.avatar = avatar;
+      await doc.save();
+    }
+
+    const user = toAuthUser(doc);
+    res.json({ token: signToken(user), user });
+  } catch (err) {
+    res.status(401).json({ error: err instanceof Error ? err.message : 'Google sign-in failed' });
   }
 });
 

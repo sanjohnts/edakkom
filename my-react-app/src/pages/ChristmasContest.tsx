@@ -1,9 +1,10 @@
 import '@fontsource/yellowtail/latin-400.css';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
+import { GoogleLogin as GoogleBtn } from '@react-oauth/google';
 import { useLang, type L } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { apiFetch, AUTH_EVENT, isBackendConnected, MAX_UPLOAD_MB, publicVideoUrl, setToken, sizedPhoto, type AuthUser } from '../lib/api';
+import { apiFetch, AUTH_EVENT, GOOGLE_CLIENT_ID, isBackendConnected, MAX_UPLOAD_MB, publicVideoUrl, setToken, signInWithGoogleCredential, sizedPhoto, type AuthUser } from '../lib/api';
 import { CONTACT } from '../data/site';
 import { CONTEST, CONTEST_CATEGORIES, PRIZES, categoryLabel, type ContestCategory } from '../data/contest';
 import {
@@ -372,6 +373,39 @@ function Entries({ entries, waiting, loaded, myVotes, voter, votingOpen, onChang
                     <h3 className="headline text-2xl">{authMode === 'login' ? t({ en: 'Sign in to vote', ml: 'സൈൻ ഇൻ ചെയ്യൂ' }) : t({ en: 'Create account', ml: 'അക്കൗണ്ട് തുടങ്ങൂ' })}</h3>
                     <button type="button" onClick={closeAuth} aria-label={t({ en: 'Close', ml: 'അടയ്ക്കൂ' })} className="text-sm text-ink-soft hover:text-ink">✕</button>
                   </div>
+                  {GOOGLE_CLIENT_ID && (
+                    <div className="mt-4">
+                      <div className="flex justify-center">
+                        <GoogleBtn
+                          onSuccess={async (res) => {
+                            if (!res.credential) return;
+                            setAuthBusy(true);
+                            setAuthErr('');
+                            try {
+                              await signInWithGoogleCredential(res.credential);
+                              const pending = pendingEntryId;
+                              closeAuth();
+                              if (pending) await castVote(pending);
+                              await onChange();
+                            } catch (x) {
+                              setAuthErr(x instanceof Error ? x.message : String(x));
+                            } finally {
+                              setAuthBusy(false);
+                            }
+                          }}
+                          onError={() => setAuthErr(t({ en: 'Google sign-in failed.', ml: 'Google സൈൻ ഇൻ പരാജയപ്പെട്ടു.' }))}
+                          shape="pill"
+                          size="large"
+                          width="360"
+                        />
+                      </div>
+                      <div className="my-4 flex items-center gap-3 text-xs text-ink-faint">
+                        <span className="h-px flex-1 bg-ink/15" />
+                        <span>{t({ en: 'or', ml: 'അല്ലെങ്കിൽ' })}</span>
+                        <span className="h-px flex-1 bg-ink/15" />
+                      </div>
+                    </div>
+                  )}
                   <form onSubmit={submitAuth} className="mt-4 space-y-3">
                     {authMode === 'signup' && (
                       <input name="name" required placeholder={t({ en: 'Your name', ml: 'പേര്' })} className="w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink" />

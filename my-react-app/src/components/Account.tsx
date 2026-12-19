@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { GoogleLogin as GoogleBtn } from '@react-oauth/google';
 import { useLang } from '../lib/i18n';
-import { apiFetch, AUTH_EVENT, clearToken, getToken, isBackendConnected, setToken, type AuthUser } from '../lib/api';
+import { apiFetch, AUTH_EVENT, clearToken, getToken, GOOGLE_CLIENT_ID, isBackendConnected, setToken, signInWithGoogleCredential, type AuthUser } from '../lib/api';
 
 const field = 'w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink';
 
@@ -148,6 +149,36 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
         <p className="mt-1 text-sm text-ink-soft">
           {t({ en: 'An account lets you vote in the Christmas contest.', ml: 'ക്രിസ്മസ് മത്സരത്തിൽ വോട്ട് ചെയ്യാൻ ഒരു അക്കൗണ്ട് വേണം.' })}
         </p>
+        {GOOGLE_CLIENT_ID && (
+          <div className="mt-4">
+            <div className="flex justify-center">
+              <GoogleBtn
+                onSuccess={async (res) => {
+                  if (!res.credential) return;
+                  setBusy(true);
+                  setErr('');
+                  try {
+                    await signInWithGoogleCredential(res.credential);
+                    onClose();
+                  } catch (x) {
+                    setErr(x instanceof Error ? x.message : String(x));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                onError={() => setErr(t({ en: 'Google sign-in failed.', ml: 'Google സൈൻ ഇൻ പരാജയപ്പെട്ടു.' }))}
+                shape="pill"
+                size="large"
+                width="360"
+              />
+            </div>
+            <div className="my-4 flex items-center gap-3 text-xs text-ink-faint">
+              <span className="h-px flex-1 bg-ink/15" />
+              <span>{t({ en: 'or', ml: 'അല്ലെങ്കിൽ' })}</span>
+              <span className="h-px flex-1 bg-ink/15" />
+            </div>
+          </div>
+        )}
         <form onSubmit={submit} className="mt-4 space-y-3">
           {mode === 'signup' && <input name="name" required autoComplete="name" placeholder={t({ en: 'Your name', ml: 'പേര്' })} className={field} />}
           <input name="email" type="email" required autoComplete="email" autoFocus placeholder="Email" className={field} />
