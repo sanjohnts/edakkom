@@ -31,7 +31,9 @@ const BIN = { deleted_at: { type: Date, default: null } };
 const userSchema = makeSchema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   name: { type: String, required: true, trim: true },
-  passwordHash: { type: String, required: true },
+  passwordHash: { type: String, default: null },
+  googleId: { type: String, default: null },
+  avatar: { type: String, default: null },
   role: { type: String, enum: ['admin', 'user'], default: 'user' },
 });
 export const User = (mongoose.models.User as Model<Record<string, unknown>>) || mongoose.model('User', userSchema);

@@ -1,6 +1,7 @@
 const rawUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim() ?? '';
 export const API_URL = rawUrl.replace(/\/+$/, '');
 export const isBackendConnected = API_URL.length > 0;
+export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() ?? '';
 
 export const MAX_UPLOAD_MB = { image: 10, video: 50 } as const;
 
@@ -24,7 +25,7 @@ export function clearToken() {
   window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
-export type AuthUser = { id: string; email: string; name: string; role: 'admin' | 'user' };
+export type AuthUser = { id: string; email: string; name: string; role: 'admin' | 'user'; avatar?: string };
 
 export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   if (!API_URL) throw new Error('Backend is not connected');
@@ -60,6 +61,15 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
     throw new Error(data?.error || data?.message || `Something went wrong on the server (${res.status}). Please try again.`);
   }
   return data as T;
+}
+
+export async function signInWithGoogleCredential(credential: string): Promise<AuthUser> {
+  const res = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ credential }),
+  });
+  setToken(res.token);
+  return res.user;
 }
 
 export async function uploadToCloudinary(

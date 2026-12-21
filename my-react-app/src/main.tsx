@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import { GOOGLE_CLIENT_ID } from './lib/api';
 import { LangProvider } from './lib/i18n';
 import App, { preloadPages } from './App';
 import { setupInstall } from './lib/install';
@@ -20,7 +22,7 @@ import './index.css';
 setupInstall();
 
 const container = document.getElementById('root')!;
-const app = (
+const tree = (
   <StrictMode>
     {/* v7_startTransition: while the next page's file loads, keep the current
         page on screen instead of flashing a dark placeholder. */}
@@ -30,6 +32,12 @@ const app = (
       </LangProvider>
     </BrowserRouter>
   </StrictMode>
+);
+
+const app = GOOGLE_CLIENT_ID ? (
+  <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>{tree}</GoogleOAuthProvider>
+) : (
+  tree
 );
 
 // Pages are prerendered in Malayalam. Reuse that HTML (hydrate) unless the

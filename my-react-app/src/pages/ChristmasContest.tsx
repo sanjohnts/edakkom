@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useLocation } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
 import { useSeo } from '../lib/seo';
-import { apiFetch, AUTH_EVENT, isBackendConnected, MAX_UPLOAD_MB, publicVideoUrl, setToken, sizedPhoto, type AuthUser } from '../lib/api';
+import { AUTH_EVENT, isBackendConnected, MAX_UPLOAD_MB, publicVideoUrl, sizedPhoto } from '../lib/api';
 import { CONTACT } from '../data/site';
 import { CONTEST, CONTEST_CATEGORIES, PRIZES, categoryLabel, type ContestCategory } from '../data/contest';
 import {
@@ -189,7 +189,7 @@ export default function ChristmasContest() {
             <h2 className="headline text-3xl">{t({ en: 'How to enter', ml: 'എങ്ങനെ പങ്കെടുക്കാം' })}</h2>
             <ol className="mt-5 list-decimal space-y-2 pl-5 leading-relaxed text-ink-soft">
               {[
-                { en: 'Sign in, or create an account.', ml: 'സൈൻ ഇൻ ചെയ്യൂ, അല്ലെങ്കിൽ പുതിയ അക്കൗണ്ട് തുടങ്ങൂ.' },
+                { en: 'Sign in with your Google account.', ml: 'നിങ്ങളുടെ Google അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യൂ.' },
                 { en: 'Choose a category: Christmas tree or pulkoodu.', ml: 'വിഭാഗം തിരഞ്ഞെടുക്കൂ: ക്രിസ്മസ് ട്രീ അല്ലെങ്കിൽ പുൽക്കൂട്.' },
                 { en: 'Take up to 3 clear photos, in daylight and at night with the lights on. Add a short video if you like.', ml: 'പകലും രാത്രി വിളക്കുകൾ തെളിച്ചും 3 വരെ വ്യക്തമായ ഫോട്ടോകൾ എടുക്കൂ. വേണമെങ്കിൽ ഒരു ചെറിയ വീഡിയോയും.' },
                 { en: 'Send them with your name, phone number and place before 24 December, 11:59 pm.', ml: 'ഡിസംബർ 24 രാത്രി 11:59-നു മുമ്പ് പേര്, ഫോൺ നമ്പർ, സ്ഥലം എന്നിവ സഹിതം അയക്കൂ.' },
@@ -261,16 +261,12 @@ function Entries({ entries, waiting, loaded, myVotes, voter, votingOpen, onChang
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup');
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authErr, setAuthErr] = useState('');
   const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
   const isWaiting = (e: PublicEntry) => waiting.some((w) => w.id === e.id);
   const list = [...waiting, ...entries].filter((e) => e.category === cat);
 
   function closeAuth() {
     setAuthOpen(false);
-    setAuthErr('');
     setPendingEntryId(null); // a later sign-in must not cast this vote by surprise
   }
 
@@ -279,30 +275,10 @@ function Entries({ entries, waiting, loaded, myVotes, voter, votingOpen, onChang
     setMsg(/closed/i.test(m) ? t({ en: 'Voting has closed.', ml: 'വോട്ടെടുപ്പ് അവസാനിച്ചു.' }) : m || t({ en: 'Your vote did not go through. Please try again.', ml: 'വോട്ട് രേഖപ്പെടുത്താനായില്ല. വീണ്ടും ശ്രമിക്കൂ.' }));
   }
 
-  async function submitAuth(ev: FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
-    setAuthBusy(true);
-    setAuthErr('');
-    try {
-      const d = new FormData(ev.currentTarget);
-      const email = String(d.get('email') ?? '').trim();
-      const password = String(d.get('password') ?? '');
-      const name = String(d.get('name') ?? '').trim();
-      const res = await apiFetch<{ token: string; user: AuthUser }>(
-        authMode === 'login' ? '/api/auth/login' : '/api/auth/signup',
-        { method: 'POST', body: JSON.stringify(authMode === 'login' ? { email, password } : { name, email, password }) },
-      );
-      setToken(res.token);
-      const entryId = pendingEntryId;
-      closeAuth();
-      // Signed in by now: a failed vote is shown on the page, not in the closed sign-in box.
-      if (entryId) await castVote(entryId).catch(voteFailed);
-      await onChange();
-    } catch (x) {
-      setAuthErr(x instanceof Error ? x.message : String(x));
-    } finally {
-      setAuthBusy(false);
-    }
+  /** Once signed in, cast the vote that asked for it. A failed vote is shown on the page. */
+  async function signedIn() {
+    if (pendingEntryId) await castVote(pendingEntryId).catch(voteFailed);
+    await onChange();
   }
 
   async function vote(e: PublicEntry) {
@@ -368,30 +344,11 @@ function Entries({ entries, waiting, loaded, myVotes, voter, votingOpen, onChang
               )
             )}
             {authOpen && (
-              <div role="dialog" aria-modal="true" className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4">
-                <div className="w-full max-w-md rounded-3xl bg-paper p-6 text-ink shadow-2xl">
-                  <div className="flex items-center justify-between">
-                    <h3 className="headline text-2xl">{authMode === 'login' ? t({ en: 'Sign in to vote', ml: 'സൈൻ ഇൻ ചെയ്യൂ' }) : t({ en: 'Create account', ml: 'അക്കൗണ്ട് തുടങ്ങൂ' })}</h3>
-                    <button type="button" onClick={closeAuth} aria-label={t({ en: 'Close', ml: 'അടയ്ക്കൂ' })} className="text-sm text-ink-soft hover:text-ink">✕</button>
-                  </div>
-                  <form onSubmit={submitAuth} className="mt-4 space-y-3">
-                    {authMode === 'signup' && (
-                      <input name="name" required placeholder={t({ en: 'Your name', ml: 'പേര്' })} className="w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink" />
-                    )}
-                    <input name="email" type="email" required placeholder="Email" className="w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink" />
-                    <input name="password" type="password" minLength={6} required placeholder="Password" className="w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink" />
-                    {authErr && <p className="text-sm text-laterite">{authErr}</p>}
-                    <div className="flex items-center justify-between pt-2">
-                      <button type="submit" disabled={authBusy} className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-bone disabled:opacity-50">
-                        {authBusy ? '…' : authMode === 'login' ? t({ en: 'Sign in', ml: 'സൈൻ ഇൻ' }) : t({ en: 'Sign up', ml: 'സൈൻ അപ്പ്' })}
-                      </button>
-                      <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthErr(''); }} className="text-xs underline text-ink-soft">
-                        {authMode === 'login' ? t({ en: 'New? Create account', ml: 'പുതിയ അക്കൗണ്ട്?' }) : t({ en: 'Already have an account?', ml: 'അക്കൗണ്ട് ഉണ്ടോ?' })}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
+              <SignInDialog
+                note={{ en: 'Sign in with Google to vote.', ml: 'വോട്ട് ചെയ്യാൻ Google ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യൂ.' }}
+                onClose={closeAuth}
+                onSignedIn={() => void signedIn()}
+              />
             )}
           </div>
           <div className="flex gap-2" role="group" aria-label={t({ en: 'Category', ml: 'വിഭാഗം' })}>
@@ -497,7 +454,7 @@ function EntryViewer({ entry: e, onClose, vote }: { entry: PublicEntry; onClose:
 /* ——— Entry form ——— */
 function EnterForm({ open, loaded, voter, onSent }: { open: boolean; loaded: boolean; voter: Voter | null; onSent: () => Promise<void> }) {
   const { t, lang } = useLang();
-  const [signIn, setSignIn] = useState<'login' | 'signup' | null>(null);
+  const [signIn, setSignIn] = useState(false);
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [video, setVideo] = useState<File | null>(null);
@@ -592,11 +549,8 @@ function EnterForm({ open, loaded, voter, onSent }: { open: boolean; loaded: boo
                   {t({ en: 'Once you are signed in, the form to send your photos opens here.', ml: 'സൈൻ ഇൻ ചെയ്താൽ ഫോട്ടോകൾ അയക്കാനുള്ള ഫോം ഇവിടെ തുറക്കും.' })}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <button type="button" onClick={() => setSignIn('login')} className="rounded-full px-6 py-3 font-medium text-white transition-opacity hover:opacity-90" style={{ background: RED }}>
+                  <button type="button" onClick={() => setSignIn(true)} className="rounded-full px-6 py-3 font-medium text-white transition-opacity hover:opacity-90" style={{ background: RED }}>
                     {t({ en: 'Sign in', ml: 'സൈൻ ഇൻ' })}
-                  </button>
-                  <button type="button" onClick={() => setSignIn('signup')} className="rounded-full border border-ink/20 px-6 py-3 font-medium transition-colors hover:border-ink">
-                    {t({ en: 'New? Create account', ml: 'പുതിയ അക്കൗണ്ട് തുടങ്ങൂ' })}
                   </button>
                 </div>
               </>
@@ -752,9 +706,8 @@ function EnterForm({ open, loaded, voter, onSent }: { open: boolean; loaded: boo
         )}
         {signIn && (
           <SignInDialog
-            initialMode={signIn}
-            note={{ en: 'Sign in to send your photos to the Christmas contest.', ml: 'ക്രിസ്മസ് മത്സരത്തിന് ഫോട്ടോകൾ അയക്കാൻ സൈൻ ഇൻ ചെയ്യൂ.' }}
-            onClose={() => setSignIn(null)}
+            note={{ en: 'Sign in with Google to send your photos to the Christmas contest.', ml: 'ക്രിസ്മസ് മത്സരത്തിന് ഫോട്ടോകൾ അയക്കാൻ Google ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യൂ.' }}
+            onClose={() => setSignIn(false)}
           />
         )}
       </Container>

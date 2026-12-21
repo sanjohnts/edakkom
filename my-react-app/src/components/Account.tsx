@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { GoogleLogin as GoogleBtn } from '@react-oauth/google';
 import { useLang, type L } from '../lib/i18n';
-import { apiFetch, AUTH_EVENT, clearToken, getToken, isBackendConnected, setToken, type AuthUser } from '../lib/api';
-
-const field = 'w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink';
+import { apiFetch, AUTH_EVENT, clearToken, getToken, GOOGLE_CLIENT_ID, isBackendConnected, signInWithGoogleCredential, type AuthUser } from '../lib/api';
 
 /** Header account button: "Sign in" for visitors, and the visitor's initial with a sign-out menu once signed in. */
 export function Account({ light }: { light?: boolean }) {
@@ -96,10 +95,9 @@ export function Account({ light }: { light?: boolean }) {
   );
 }
 
-/** The sign-in / create-account box. `note` says why an account is needed here. */
-export function SignInDialog({ onClose, initialMode = 'login', note }: { onClose: () => void; initialMode?: 'login' | 'signup'; note?: L }) {
+/** The Google sign-in box. `note` says why an account is needed here; `onSignedIn` runs once the visitor is in. */
+export function SignInDialog({ onClose, onSignedIn, note }: { onClose: () => void; onSignedIn?: () => void; note?: L }) {
   const { t } = useLang();
-  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -109,21 +107,14 @@ export function SignInDialog({ onClose, initialMode = 'login', note }: { onClose
     return () => document.removeEventListener('keydown', esc);
   }, [onClose]);
 
-  async function submit(ev: FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
+  async function signIn(credential?: string) {
+    if (!credential) return;
     setBusy(true);
     setErr('');
     try {
-      const d = new FormData(ev.currentTarget);
-      const email = String(d.get('email') ?? '').trim();
-      const password = String(d.get('password') ?? '');
-      const name = String(d.get('name') ?? '').trim();
-      const res = await apiFetch<{ token: string; user: AuthUser }>(mode === 'login' ? '/api/auth/login' : '/api/auth/signup', {
-        method: 'POST',
-        body: JSON.stringify(mode === 'login' ? { email, password } : { name, email, password }),
-      });
-      setToken(res.token);
+      await signInWithGoogleCredential(credential);
       onClose();
+      onSignedIn?.();
     } catch (x) {
       setErr(x instanceof Error ? x.message : String(x));
     } finally {
@@ -131,7 +122,7 @@ export function SignInDialog({ onClose, initialMode = 'login', note }: { onClose
     }
   }
 
-  const title = mode === 'login' ? t({ en: 'Sign in', ml: 'സൈൻ ഇൻ' }) : t({ en: 'Create account', ml: 'അക്കൗണ്ട് തുടങ്ങൂ' });
+  const title = t({ en: 'Sign in', ml: 'സൈൻ ഇൻ' });
 
   return createPortal(
     <div
@@ -139,7 +130,7 @@ export function SignInDialog({ onClose, initialMode = 'login', note }: { onClose
       aria-modal="true"
       aria-label={title}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4"
     >
       <div className="w-full max-w-md rounded-3xl bg-paper p-6 text-ink shadow-2xl">
         <div className="flex items-center justify-between">
@@ -147,37 +138,23 @@ export function SignInDialog({ onClose, initialMode = 'login', note }: { onClose
           <button type="button" onClick={onClose} aria-label={t({ en: 'Close', ml: 'അടയ്ക്കൂ' })} className="text-sm text-ink-soft hover:text-ink">✕</button>
         </div>
         <p className="mt-1 text-sm text-ink-soft">
-          {t(note ?? { en: 'An account lets you enter the Christmas contest and vote.', ml: 'ക്രിസ്മസ് മത്സരത്തിൽ പങ്കെടുക്കാനും വോട്ട് ചെയ്യാനും ഒരു അക്കൗണ്ട് വേണം.' })}
+          {t(note ?? { en: 'Sign in with Google to enter the Christmas contest and vote.', ml: 'ക്രിസ്മസ് മത്സരത്തിൽ പങ്കെടുക്കാനും വോട്ട് ചെയ്യാനും Google ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യൂ.' })}
         </p>
-        <form onSubmit={submit} className="mt-4 space-y-3">
-          {mode === 'signup' && <input name="name" required autoComplete="name" placeholder={t({ en: 'Your name', ml: 'പേര്' })} className={field} />}
-          <input name="email" type="email" required autoComplete="email" autoFocus placeholder="Email" className={field} />
-          <input
-            name="password"
-            type="password"
-            minLength={6}
-            required
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            placeholder={t({ en: 'Password', ml: 'പാസ്‌വേഡ്' })}
-            className={field}
-          />
-          {err && <p className="text-sm text-laterite">{err}</p>}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <button type="submit" disabled={busy} className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-bone disabled:opacity-50">
-              {busy ? '…' : mode === 'login' ? t({ en: 'Sign in', ml: 'സൈൻ ഇൻ' }) : t({ en: 'Sign up', ml: 'സൈൻ അപ്പ്' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode(mode === 'login' ? 'signup' : 'login');
-                setErr('');
-              }}
-              className="text-xs text-ink-soft underline"
-            >
-              {mode === 'login' ? t({ en: 'New? Create account', ml: 'പുതിയ അക്കൗണ്ട്?' }) : t({ en: 'Already have an account?', ml: 'അക്കൗണ്ട് ഉണ്ടോ?' })}
-            </button>
-          </div>
-        </form>
+        <div className="mt-6 mb-2 flex min-h-11 justify-center">
+          {GOOGLE_CLIENT_ID ? (
+            <GoogleBtn
+              onSuccess={(res) => void signIn(res.credential)}
+              onError={() => setErr(t({ en: 'Google sign-in failed.', ml: 'Google സൈൻ ഇൻ പരാജയപ്പെട്ടു.' }))}
+              shape="pill"
+              size="large"
+              width="280"
+            />
+          ) : (
+            <p className="text-sm text-laterite">{t({ en: 'Sign-in is not available right now. Please try again later.', ml: 'സൈൻ ഇൻ ഇപ്പോൾ ലഭ്യമല്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കൂ.' })}</p>
+          )}
+        </div>
+        {busy && <p className="text-center text-sm text-ink-soft" role="status">{t({ en: 'Signing in…', ml: 'സൈൻ ഇൻ ചെയ്യുന്നു…' })}</p>}
+        {err && <p className="text-center text-sm text-laterite" role="alert">{err}</p>}
       </div>
     </div>,
     document.body,

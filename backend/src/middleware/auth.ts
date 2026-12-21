@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 
-export type AuthUser = { id: string; email: string; name: string; role: 'admin' | 'user' };
+export type AuthUser = { id: string; email: string; name: string; role: 'admin' | 'user'; avatar?: string };
 
 export interface AuthRequest extends Request {
   user?: AuthUser;
