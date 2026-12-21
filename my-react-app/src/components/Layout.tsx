@@ -21,13 +21,11 @@ const PRIMARY: { path: string; label: L }[] = [
 function Wordmark({ light }: { light?: boolean }) {
   const { lang } = useLang();
   return (
-    <Link to="/" className={`focus-ring flex shrink-0 items-center gap-1.5 min-[410px]:gap-2 sm:gap-2.5 ${light ? 'text-ivory' : 'text-ink'}`} aria-label="edakkom.com home">
-      <img src="/logo-mark.svg" alt="" width={36} height={36} className="size-8 shrink-0 min-[360px]:size-7 min-[410px]:size-8 sm:size-9" />
-      {/* The narrowest phones only have room for the mark next to the buttons. */}
-      <span className="hidden font-serif text-[1.1rem] leading-none tracking-tight min-[360px]:inline min-[375px]:text-[1.25rem] min-[410px]:text-[1.65rem]" style={{ fontFamily: 'Playfair Display, serif' }}>
+    <Link to="/" className={`focus-ring flex items-baseline gap-2 ${light ? 'text-ivory' : 'text-ink'}`} aria-label="edakkom.com home">
+      <span className="font-serif text-[1.4rem] leading-none min-[360px]:text-[1.65rem] tracking-tight" style={{ fontFamily: 'Playfair Display, serif' }}>
         Edakkom
       </span>
-      {lang === 'ml' && <span className="hidden text-sm opacity-70 sm:inline lg:hidden min-[1400px]:inline" style={{ fontFamily: 'Noto Serif Malayalam, serif' }}>എടക്കോം</span>}
+      {lang === 'ml' && <span className="hidden text-sm opacity-70 sm:inline" style={{ fontFamily: 'Noto Serif Malayalam, serif' }}>എടക്കോം</span>}
     </Link>
   );
 }
@@ -191,10 +189,7 @@ function Footer() {
       <Container className="pt-20">
         <div className="grid gap-12 border-t border-ink/15 pt-12 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <div className="flex items-center gap-4">
-              <img src="/logo-mark.svg" alt="" width={56} height={56} loading="lazy" className="size-14 shrink-0" />
-              <p className="font-serif text-4xl" style={{ fontFamily: 'Playfair Display, serif' }}>Edakkom</p>
-            </div>
+            <p className="font-serif text-4xl" style={{ fontFamily: 'Playfair Display, serif' }}>Edakkom</p>
             <p className="mt-2 text-ink-soft">{t({ en: 'Our town. Our story.', ml: 'നമ്മുടെ പട്ടണം. നമ്മുടെ കഥ.' })}</p>
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-ink-faint">
               {t({
