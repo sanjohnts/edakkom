@@ -63,7 +63,8 @@
     },
     "/christmas-contest": {
       "title": "Edakkom Christmas Contest | Best Christmas Tree & Best Pulkoodu",
-      "description": "Enter the Edakkom Christmas contest: send photos and a video of your Christmas tree or pulkoodu (crib) by 24 December, vote for your favourites and win a gift. Results on 27 December."
+      "description": "Enter the Edakkom Christmas contest: send photos and a video of your Christmas tree or pulkoodu (crib) by 24 December, vote for your favourites and win a gift. Results on 27 December.",
+      "image": "/images/og-christmas-contest.jpg"
     }
   }
 }

@@ -65,6 +65,7 @@ function page(path, r, body) {
     .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(r.title)}$2`)
     .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(r.description)}$2`)
     .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`)
+    .replace(/(<meta property="og:image" content=")[^"]*(")/, (m, a, b) => (r.image ? a + site + r.image + b : m))
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 }
 
