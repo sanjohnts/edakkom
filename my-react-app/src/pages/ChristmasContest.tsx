@@ -11,6 +11,7 @@ import {
   signOutVoter, submitEntry,
   type ContestSettings, type MyVotes, type PublicEntry, type Voter,
 } from '../lib/contest';
+import { SignInDialog } from '../components/Account';
 import { Container, Pill } from '../components/ui';
 import { ContestArt, GiftBox } from '../components/ContestArt';
 
@@ -179,7 +180,7 @@ export default function ChristmasContest() {
 
       <Entries entries={entries} waiting={waiting} loaded={loaded} myVotes={myVotes} voter={voter} votingOpen={votingOpen} onChange={refresh} />
 
-      <EnterForm open={entriesOpen} onSent={refresh} />
+      <EnterForm open={entriesOpen} loaded={loaded} voter={voter} onSent={refresh} />
 
       {/* ——— How to enter and rules ——— */}
       <section className="pb-24">
@@ -188,6 +189,7 @@ export default function ChristmasContest() {
             <h2 className="headline text-3xl">{t({ en: 'How to enter', ml: 'എങ്ങനെ പങ്കെടുക്കാം' })}</h2>
             <ol className="mt-5 list-decimal space-y-2 pl-5 leading-relaxed text-ink-soft">
               {[
+                { en: 'Sign in, or create an account.', ml: 'സൈൻ ഇൻ ചെയ്യൂ, അല്ലെങ്കിൽ പുതിയ അക്കൗണ്ട് തുടങ്ങൂ.' },
                 { en: 'Choose a category: Christmas tree or pulkoodu.', ml: 'വിഭാഗം തിരഞ്ഞെടുക്കൂ: ക്രിസ്മസ് ട്രീ അല്ലെങ്കിൽ പുൽക്കൂട്.' },
                 { en: 'Take up to 3 clear photos, in daylight and at night with the lights on. Add a short video if you like.', ml: 'പകലും രാത്രി വിളക്കുകൾ തെളിച്ചും 3 വരെ വ്യക്തമായ ഫോട്ടോകൾ എടുക്കൂ. വേണമെങ്കിൽ ഒരു ചെറിയ വീഡിയോയും.' },
                 { en: 'Send them with your name, phone number and place before 24 December, 11:59 pm.', ml: 'ഡിസംബർ 24 രാത്രി 11:59-നു മുമ്പ് പേര്, ഫോൺ നമ്പർ, സ്ഥലം എന്നിവ സഹിതം അയക്കൂ.' },
@@ -493,8 +495,9 @@ function EntryViewer({ entry: e, onClose, vote }: { entry: PublicEntry; onClose:
 }
 
 /* ——— Entry form ——— */
-function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void> }) {
+function EnterForm({ open, loaded, voter, onSent }: { open: boolean; loaded: boolean; voter: Voter | null; onSent: () => Promise<void> }) {
   const { t, lang } = useLang();
+  const [signIn, setSignIn] = useState<'login' | 'signup' | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [video, setVideo] = useState<File | null>(null);
@@ -577,8 +580,38 @@ function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void
             <p className="mx-auto mt-3 max-w-md">{t({ en: 'Your entry has reached us. You can see it above; everyone else will see it after a quick check.', ml: 'നിങ്ങളുടെ എൻട്രി ലഭിച്ചു. നിങ്ങൾക്ക് അത് മുകളിൽ കാണാം; പരിശോധനയ്ക്കു ശേഷം എല്ലാവർക്കും കാണാം.' })}</p>
             <Pill onClick={() => setState('idle')} tone="dark" className="mt-6">{t({ en: 'Send another entry', ml: 'മറ്റൊരു എൻട്രി അയക്കൂ' })}</Pill>
           </div>
+        ) : isBackendConnected && !voter ? (
+          /* Signing in comes first; the form follows once we know who is entering. */
+          <div className="mt-8 rounded-2xl bg-bone p-6 sm:p-8">
+            {!loaded ? (
+              <p className="text-ink-soft" role="status">{t({ en: 'Loading…', ml: 'ലോഡ് ചെയ്യുന്നു…' })}</p>
+            ) : (
+              <>
+                <h3 className="headline text-2xl">{t({ en: 'First, sign in', ml: 'ആദ്യം സൈൻ ഇൻ ചെയ്യൂ' })}</h3>
+                <p className="mt-2 leading-relaxed text-ink-soft">
+                  {t({ en: 'Once you are signed in, the form to send your photos opens here.', ml: 'സൈൻ ഇൻ ചെയ്താൽ ഫോട്ടോകൾ അയക്കാനുള്ള ഫോം ഇവിടെ തുറക്കും.' })}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <button type="button" onClick={() => setSignIn('login')} className="rounded-full px-6 py-3 font-medium text-white transition-opacity hover:opacity-90" style={{ background: RED }}>
+                    {t({ en: 'Sign in', ml: 'സൈൻ ഇൻ' })}
+                  </button>
+                  <button type="button" onClick={() => setSignIn('signup')} className="rounded-full border border-ink/20 px-6 py-3 font-medium transition-colors hover:border-ink">
+                    {t({ en: 'New? Create account', ml: 'പുതിയ അക്കൗണ്ട് തുടങ്ങൂ' })}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         ) : (
           <>
+            {voter && (
+              <p className="mt-6 text-sm text-ink-soft">
+                {t({ en: 'Signed in as', ml: 'സൈൻ ഇൻ ചെയ്തത്' })} <span className="font-medium text-ink">{voter.name}</span>{' '}
+                <button type="button" disabled={state === 'sending'} onClick={() => void signOutVoter()} className="underline underline-offset-2 hover:text-ink disabled:opacity-50">
+                  {t({ en: 'Sign out', ml: 'സൈൻ ഔട്ട്' })}
+                </button>
+              </p>
+            )}
             {!isBackendConnected && (
               <div className="mt-8 rounded-2xl border border-laterite/30 bg-laterite/5 p-5 text-sm leading-relaxed">
                 <p className="font-medium text-laterite">{t({ en: 'Online entry is being set up.', ml: 'ഓൺലൈൻ എൻട്രി തയ്യാറായിക്കൊണ്ടിരിക്കുന്നു.' })}</p>
@@ -676,7 +709,7 @@ function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void
               <div className="grid gap-6 sm:grid-cols-2">
                 <label className="block">
                   <span className="label text-ink-faint">{t({ en: 'Your name or group', ml: 'നിങ്ങളുടെ / സംഘത്തിന്റെ പേര്' })} *</span>
-                  <input name="name" required maxLength={120} autoComplete="name" className={field} />
+                  <input name="name" required maxLength={120} autoComplete="name" defaultValue={voter?.name} className={field} />
                 </label>
                 <label className="block">
                   <span className="label text-ink-faint">{t({ en: 'Phone (private)', ml: 'ഫോൺ (സ്വകാര്യം)' })} *</span>
@@ -716,6 +749,13 @@ function EnterForm({ open, onSent }: { open: boolean; onSent: () => Promise<void
               </button>
             </form>
           </>
+        )}
+        {signIn && (
+          <SignInDialog
+            initialMode={signIn}
+            note={{ en: 'Sign in to send your photos to the Christmas contest.', ml: 'ക്രിസ്മസ് മത്സരത്തിന് ഫോട്ടോകൾ അയക്കാൻ സൈൻ ഇൻ ചെയ്യൂ.' }}
+            onClose={() => setSignIn(null)}
+          />
         )}
       </Container>
     </section>

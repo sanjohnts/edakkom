@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useLang } from '../lib/i18n';
+import { useLang, type L } from '../lib/i18n';
 import { apiFetch, AUTH_EVENT, clearToken, getToken, isBackendConnected, setToken, type AuthUser } from '../lib/api';
 
 const field = 'w-full rounded-2xl border border-ink/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ink';
@@ -96,9 +96,10 @@ export function Account({ light }: { light?: boolean }) {
   );
 }
 
-function SignInDialog({ onClose }: { onClose: () => void }) {
+/** The sign-in / create-account box. `note` says why an account is needed here. */
+export function SignInDialog({ onClose, initialMode = 'login', note }: { onClose: () => void; initialMode?: 'login' | 'signup'; note?: L }) {
   const { t } = useLang();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -146,7 +147,7 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={onClose} aria-label={t({ en: 'Close', ml: 'അടയ്ക്കൂ' })} className="text-sm text-ink-soft hover:text-ink">✕</button>
         </div>
         <p className="mt-1 text-sm text-ink-soft">
-          {t({ en: 'An account lets you vote in the Christmas contest.', ml: 'ക്രിസ്മസ് മത്സരത്തിൽ വോട്ട് ചെയ്യാൻ ഒരു അക്കൗണ്ട് വേണം.' })}
+          {t(note ?? { en: 'An account lets you enter the Christmas contest and vote.', ml: 'ക്രിസ്മസ് മത്സരത്തിൽ പങ്കെടുക്കാനും വോട്ട് ചെയ്യാനും ഒരു അക്കൗണ്ട് വേണം.' })}
         </p>
         <form onSubmit={submit} className="mt-4 space-y-3">
           {mode === 'signup' && <input name="name" required autoComplete="name" placeholder={t({ en: 'Your name', ml: 'പേര്' })} className={field} />}
