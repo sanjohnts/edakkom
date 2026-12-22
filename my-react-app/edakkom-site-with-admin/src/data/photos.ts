@@ -44,12 +44,12 @@ export const PHOTOS: Photo[] = [
   {
     id: 'theyyam-night-fire', src: 'theyyam-night-fire', category: 'festivals', era: 'new', status: 'reference',
     title: { en: 'Theyyam by firelight', ml: 'തീവെളിച്ചത്തിലെ തെയ്യം' },
-    caption: { en: 'A night Theyyam with blazing torches — the living heart of North Malabar ritual art.', ml: 'ആളിക്കത്തുന്ന പന്തങ്ങൾക്കിടയിൽ രാത്രിയിലെ തെയ്യം — ഉത്തര മലബാറിന്റെ അനുഷ്ഠാനകലയുടെ ജീവൻ.' },
+    caption: { en: 'In the dark, a Theyyam in full crown and red paint tends a small flame — the living heart of North Malabar ritual art.', ml: 'ഇരുട്ടിൽ, കിരീടവും ചുവന്ന മുഖത്തെഴുത്തുമണിഞ്ഞ തെയ്യം ഒരു ചെറുതിരി തെളിക്കുന്നു — ഉത്തര മലബാറിന്റെ അനുഷ്ഠാനകലയുടെ ജീവൻ.' },
   },
   {
     id: 'theyyam-shrine-day', src: 'theyyam-shrine-day', category: 'festivals', era: 'new', status: 'reference',
     title: { en: 'Theyyam before the shrine', ml: 'കാവിനു മുന്നിൽ തെയ്യം' },
-    caption: { en: 'The Theyyam dances in the courtyard of the kavu while elders look on.', ml: 'മുതിർന്നവർ നോക്കിനിൽക്കെ കാവുമുറ്റത്ത് തെയ്യം ആടുന്നു.' },
+    caption: { en: 'Torches blaze and sparks fly as the Theyyam dances before the kavu, the crowd pressing close in the dark.', ml: 'പന്തങ്ങൾ ആളിക്കത്തി തീപ്പൊരി പാറുമ്പോൾ കാവിനു മുന്നിൽ തെയ്യം ആടുന്നു; ഇരുട്ടിൽ ജനം ചുറ്റും തിങ്ങിനിൽക്കുന്നു.' },
   },
   {
     id: 'theyyam-fire-sparks', src: 'theyyam-fire-sparks', category: 'festivals', era: 'new', status: 'reference',
