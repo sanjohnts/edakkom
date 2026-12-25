@@ -15,7 +15,7 @@ export function ContestAdmin() {
   const [rows, setRows] = useState<Row[]>([]);
   const [settings, setSettings] = useState<ContestSettings | null>(null);
   const [cat, setCat] = useState<'all' | ContestCategory>('all');
-  const [status, setStatus] = useState<ContestEntry['status']>('pending');
+  const [status, setStatus] = useState<ContestEntry['status']>('approved');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 

@@ -190,9 +190,9 @@ export default function ChristmasContest() {
             <ol className="mt-5 list-decimal space-y-2 pl-5 leading-relaxed text-ink-soft">
               {[
                 { en: 'Choose a category: Christmas tree or pulkoodu.', ml: 'വിഭാഗം തിരഞ്ഞെടുക്കൂ: ക്രിസ്മസ് ട്രീ അല്ലെങ്കിൽ പുൽക്കൂട്.' },
-                { en: 'Take up to 3 clear photos, in daylight and at night with the lights on. Add a short video if you like.', ml: 'പകലും രാത്രി വിളക്കുകൾ തെളിച്ചും 3 വരെ വ്യക്തമായ ഫോട്ടോകൾ എടുക്കൂ. വേണമെങ്കിൽ ഒരു ചെറിയ വീഡിയോയും.' },
+                { en: 'Take up to 3 clear photos, in daylight and at night with the lights on. Add a short video too — every entry needs one.', ml: 'പകലും രാത്രി വിളക്കുകൾ തെളിച്ചും 3 വരെ വ്യക്തമായ ഫോട്ടോകൾ എടുക്കൂ. ഒരു ചെറിയ വീഡിയോയും നിർബന്ധമാണ്.' },
                 { en: 'Send them with your name, phone number and place before 26 December, 11:59 pm.', ml: 'ഡിസംബർ 26 രാത്രി 11:59-നു മുമ്പ് പേര്, ഫോൺ നമ്പർ, സ്ഥലം എന്നിവ സഹിതം അയക്കൂ.' },
-                { en: 'Your entry appears on this page after a quick check, and people can start voting.', ml: 'പരിശോധനയ്ക്കു ശേഷം നിങ്ങളുടെ എൻട്രി ഈ പേജിൽ വരും; ആളുകൾക്ക് വോട്ട് ചെയ്യാം.' },
+                { en: 'Your entry appears on this page right away, and people can start voting.', ml: 'നിങ്ങളുടെ എൻട്രി ഉടൻ ഈ പേജിൽ വരും; ആളുകൾക്ക് വോട്ട് ചെയ്യാം.' },
               ].map((x) => <li key={x.en}>{t(x)}</li>)}
             </ol>
           </div>
@@ -365,7 +365,7 @@ function Entries({ entries, loaded, myVotes, voter, votingOpen, onChange }: { en
                   ? t({ en: 'Entries will appear here.', ml: 'എൻട്രികൾ ഇവിടെ കാണാം.' })
                   : t({ en: 'No entries yet. Be the first.', ml: 'ഇതുവരെ എൻട്രികളില്ല. ആദ്യം നിങ്ങളാകൂ.' })}
               </p>
-              <p className="mt-2 text-ink-soft">{t({ en: 'Every entry is checked before it is shown here.', ml: 'ഓരോ എൻട്രിയും പരിശോധിച്ച ശേഷമാണ് ഇവിടെ കാണിക്കുക.' })}</p>
+              <p className="mt-2 text-ink-soft">{t({ en: 'New entries appear here as soon as they are sent.', ml: 'പുതിയ എൻട്രികൾ അയച്ചാലുടൻ ഇവിടെ കാണാം.' })}</p>
             </div>
           </div>
         )}
@@ -432,6 +432,7 @@ function EnterForm({ open }: { open: boolean }) {
     'no-photo': { en: 'Please add at least one photo.', ml: 'കുറഞ്ഞത് ഒരു ഫോട്ടോ ചേർക്കൂ.' },
     'too-many': { en: `Please choose up to ${CONTEST.maxPhotos} photos.`, ml: `${CONTEST.maxPhotos} ഫോട്ടോ വരെ തിരഞ്ഞെടുക്കൂ.` },
     'photo-size': { en: `Each photo must be a JPG or PNG under ${MAX_UPLOAD_MB.image} MB.`, ml: `ഓരോ ഫോട്ടോയും ${MAX_UPLOAD_MB.image} MB-യിൽ താഴെയുള്ള JPG / PNG ആകണം.` },
+    'no-video': { en: 'Please add a short video of your entry.', ml: 'നിങ്ങളുടെ എൻട്രിയുടെ ഒരു ചെറിയ വീഡിയോ ചേർക്കൂ.' },
     'video-size': { en: `The video must be under ${MAX_UPLOAD_MB.video} MB. Please send a shorter clip.`, ml: `വീഡിയോ ${MAX_UPLOAD_MB.video} MB-യിൽ താഴെയാകണം. ചെറിയ ക്ലിപ്പ് അയക്കൂ.` },
   };
 
@@ -491,7 +492,7 @@ function EnterForm({ open }: { open: boolean }) {
         ) : state === 'done' ? (
           <div className="mt-8 rounded-2xl bg-lime p-10 text-center">
             <p className="headline text-4xl">{t({ en: 'Thank you!', ml: 'നന്ദി!' })}</p>
-            <p className="mx-auto mt-3 max-w-md">{t({ en: 'Your entry has reached us. It will appear on this page after a quick check.', ml: 'നിങ്ങളുടെ എൻട്രി ലഭിച്ചു. പരിശോധനയ്ക്കു ശേഷം ഈ പേജിൽ കാണാം.' })}</p>
+            <p className="mx-auto mt-3 max-w-md">{t({ en: 'Your entry has reached us and is now on this page.', ml: 'നിങ്ങളുടെ എൻട്രി ലഭിച്ചു; ഇപ്പോൾ ഈ പേജിൽ കാണാം.' })}</p>
             <Pill onClick={() => setState('idle')} tone="dark" className="mt-6">{t({ en: 'Send another entry', ml: 'മറ്റൊരു എൻട്രി അയക്കൂ' })}</Pill>
           </div>
         ) : (
@@ -540,10 +541,11 @@ function EnterForm({ open }: { open: boolean }) {
               )}
 
               <label className="block">
-                <span className="label text-ink-faint">{t({ en: `A short video, optional (MP4/MOV, up to ${MAX_UPLOAD_MB.video} MB)`, ml: `ചെറിയ വീഡിയോ, നിർബന്ധമില്ല (MP4/MOV, ${MAX_UPLOAD_MB.video} MB വരെ)` })}</span>
+                <span className="label text-ink-faint">{t({ en: `A short video * (MP4/MOV, up to ${MAX_UPLOAD_MB.video} MB)`, ml: `ചെറിയ വീഡിയോ * (MP4/MOV, ${MAX_UPLOAD_MB.video} MB വരെ)` })}</span>
                 <input
                   type="file"
                   accept="video/*"
+                  required
                   onChange={(ev) => setVideo(ev.target.files?.[0] ?? null)}
                   className={`${field} file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-bone`}
                 />

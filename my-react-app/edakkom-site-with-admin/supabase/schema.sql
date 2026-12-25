@@ -205,7 +205,7 @@ create table if not exists public.contest_entries (
   photo_paths text[] not null check (cardinality(photo_paths) between 1 and 3),
   video_path text,
   language text,
-  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  status text not null default 'approved' check (status in ('pending', 'approved', 'rejected')),  -- entries go live at once; admins can reject
   score smallint check (score between 1 and 10),       -- judges only
   prize smallint check (prize in (1, 2)),              -- judges' first / second prize
   admin_note text
@@ -218,10 +218,10 @@ drop policy if exists "anyone can enter before the deadline" on public.contest_e
 create policy "anyone can enter before the deadline" on public.contest_entries
   for insert to anon, authenticated
   with check (
-    status = 'pending' and score is null and prize is null and admin_note is null
+    status = 'approved' and score is null and prize is null and admin_note is null
     and now() <= (select entries_close from public.contest_settings where id = 1)
     and (select bool_and(p like 'submissions/%') from unnest(photo_paths) as p)
-    and (video_path is null or video_path like 'submissions/%')
+    and video_path like 'submissions/%'  -- a video is required
   );
 drop policy if exists "admins manage contest entries" on public.contest_entries;
 create policy "admins manage contest entries" on public.contest_entries
