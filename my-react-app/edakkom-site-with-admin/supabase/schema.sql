@@ -181,8 +181,8 @@ create policy "admins manage photos" on storage.objects
 -- contest_settings: change them there (Table Editor) for next year's contest.
 create table if not exists public.contest_settings (
   id smallint primary key default 1 check (id = 1),
-  entries_close timestamptz not null default '2026-12-24 23:59:00+05:30',
-  votes_close timestamptz not null default '2026-12-24 23:59:00+05:30',
+  entries_close timestamptz not null default '2026-12-26 23:59:00+05:30',
+  votes_close timestamptz not null default '2026-12-26 23:59:00+05:30',
   results_published boolean not null default false
 );
 insert into public.contest_settings (id) values (1) on conflict (id) do nothing;

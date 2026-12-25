@@ -9,9 +9,9 @@ export type ContestCategory = 'tree' | 'crib';
 
 export const CONTEST = {
   year: 2026,
-  entriesClose: '2026-12-24T23:59:00+05:30',
+  entriesClose: '2026-12-26T23:59:00+05:30',
   resultsDay: { en: '27 December', ml: 'ഡിസംബർ 27' } as L,
-  closeLabel: { en: '24 Dec, 11:59 pm', ml: 'ഡിസം. 24, രാത്രി 11:59' } as L,
+  closeLabel: { en: '26 Dec, 11:59 pm', ml: 'ഡിസം. 26, രാത്രി 11:59' } as L,
   maxPhotos: 3,
 };
 

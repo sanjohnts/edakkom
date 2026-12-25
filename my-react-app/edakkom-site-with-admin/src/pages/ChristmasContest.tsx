@@ -191,7 +191,7 @@ export default function ChristmasContest() {
               {[
                 { en: 'Choose a category: Christmas tree or pulkoodu.', ml: 'വിഭാഗം തിരഞ്ഞെടുക്കൂ: ക്രിസ്മസ് ട്രീ അല്ലെങ്കിൽ പുൽക്കൂട്.' },
                 { en: 'Take up to 3 clear photos, in daylight and at night with the lights on. Add a short video if you like.', ml: 'പകലും രാത്രി വിളക്കുകൾ തെളിച്ചും 3 വരെ വ്യക്തമായ ഫോട്ടോകൾ എടുക്കൂ. വേണമെങ്കിൽ ഒരു ചെറിയ വീഡിയോയും.' },
-                { en: 'Send them with your name, phone number and place before 24 December, 11:59 pm.', ml: 'ഡിസംബർ 24 രാത്രി 11:59-നു മുമ്പ് പേര്, ഫോൺ നമ്പർ, സ്ഥലം എന്നിവ സഹിതം അയക്കൂ.' },
+                { en: 'Send them with your name, phone number and place before 26 December, 11:59 pm.', ml: 'ഡിസംബർ 26 രാത്രി 11:59-നു മുമ്പ് പേര്, ഫോൺ നമ്പർ, സ്ഥലം എന്നിവ സഹിതം അയക്കൂ.' },
                 { en: 'Your entry appears on this page after a quick check, and people can start voting.', ml: 'പരിശോധനയ്ക്കു ശേഷം നിങ്ങളുടെ എൻട്രി ഈ പേജിൽ വരും; ആളുകൾക്ക് വോട്ട് ചെയ്യാം.' },
               ].map((x) => <li key={x.en}>{t(x)}</li>)}
             </ol>
