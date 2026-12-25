@@ -62,7 +62,7 @@ publicRouter.post('/submissions', rateLimit('submission', 10, 60 * 60_000), asyn
 });
 
 /* ——— Christmas Contest (Public + Authenticated Voting) ——— */
-const DEFAULT_CLOSE = '2026-12-24T23:59:00+05:30';
+const DEFAULT_CLOSE = '2026-12-26T23:59:00+05:30';
 
 /** The contest's dates, from the admin's settings or the defaults. */
 async function contestSettings() {
@@ -167,6 +167,10 @@ publicRouter.post('/contest/entries', rateLimit('entry', 5, 60 * 60_000), async 
       res.status(400).json({ error: 'Missing required contest entry fields.' });
       return;
     }
+    if (!video) {
+      res.status(400).json({ error: 'Please add a short video of your entry.' });
+      return;
+    }
     if (!/^\d{7,15}$/.test(digits)) {
       res.status(400).json({ error: 'Please enter a valid phone number.' });
       return;
@@ -192,10 +196,10 @@ publicRouter.post('/contest/entries', rateLimit('entry', 5, 60 * 60_000), async 
       video_path: video,
       video_public_id: b.video_public_id ? text(b.video_public_id, 300) : null,
       language: b.language === 'en' ? 'en' : 'ml',
-      status: 'pending',
+      status: 'approved', // entries go live at once; admins can still reject or bin them
     });
     // Only confirm it arrived: the entry holds the sender's phone number.
-    res.status(201).json({ id: String(doc._id), status: 'pending' });
+    res.status(201).json({ id: String(doc._id), status: 'approved' });
   } catch (err) {
     sendError(res, err, 'Failed to submit contest entry');
   }

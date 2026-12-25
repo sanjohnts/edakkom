@@ -175,8 +175,8 @@ export const ContestVote = (mongoose.models.ContestVote as Model<Record<string, 
 
 const contestSettingsSchema = makeSchema({
   key: { type: String, default: 'default', unique: true },
-  entries_close: { type: String, default: '2026-12-24T23:59:00+05:30' },
-  votes_close: { type: String, default: '2026-12-24T23:59:00+05:30' },
+  entries_close: { type: String, default: '2026-12-26T23:59:00+05:30' },
+  votes_close: { type: String, default: '2026-12-26T23:59:00+05:30' },
   results_published: { type: Boolean, default: false },
 });
 export const ContestSettings = (mongoose.models.ContestSettings as Model<Record<string, unknown>>) || mongoose.model('ContestSettings', contestSettingsSchema);

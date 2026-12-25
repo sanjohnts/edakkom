@@ -9,11 +9,20 @@ type Row = ContestEntry & { votes: number };
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 const gold = `${pill} bg-[#e2a93a] text-[#2a1800] hover:bg-[#ecba55]`;
 
+/** An ISO date as the "2026-12-26T23:59" a datetime box shows, in India time. */
+const toIst = (iso: string) => {
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? new Date(t + 330 * 60_000).toISOString().slice(0, 16) : '';
+};
+/** Back from the datetime box to an ISO date in India time. */
+const fromIst = (v: string) => `${v}:00+05:30`;
+
 export function ContestAdmin() {
   const [rows, setRows] = useState<Row[]>([]);
   const [settings, setSettings] = useState<ContestSettings | null>(null);
   const [cat, setCat] = useState<'all' | ContestCategory>('all');
-  const [status, setStatus] = useState<ContestEntry['status']>('pending');
+  const [status, setStatus] = useState<ContestEntry['status']>('approved');
+  const [closeAt, setCloseAt] = useState({ entries: '', votes: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   // Loading failures are kept apart: until the first load works, "0 entries" would be wrong.
@@ -28,6 +37,7 @@ export function ContestAdmin() {
       const [e, s] = await Promise.all([listContestEntries(), getContestSettings()]);
       setRows((e as Row[]) ?? []);
       setSettings((s as ContestSettings | null) ?? null);
+      if (s) setCloseAt({ entries: toIst((s as ContestSettings).entries_close), votes: toIst((s as ContestSettings).votes_close) });
       setLoaded(true);
       setLoadErr('');
     } catch (x) {
@@ -68,6 +78,11 @@ export function ContestAdmin() {
     run(() => updateContestSettings({ results_published: next }));
   }
 
+  function saveDeadlines() {
+    if (!closeAt.entries || !closeAt.votes) return;
+    run(() => updateContestSettings({ entries_close: fromIst(closeAt.entries), votes_close: fromIst(closeAt.votes) }));
+  }
+
   const approved = rows.filter((r) => r.status === 'approved');
   const shown = rows
     .filter((r) => (cat === 'all' || r.category === cat) && r.status === status)
@@ -92,7 +107,7 @@ export function ContestAdmin() {
           ['Votes', approved.reduce((n, r) => n + r.votes, 0)],
         ]}
       >
-        <p className="mt-2 text-sm text-ivory/55">Best Christmas tree and best pulkoodu. Approve entries, score them and pick the winners.</p>
+        <p className="mt-2 text-sm text-ivory/55">Best Christmas tree and best pulkoodu. New entries go live at once: reject any that don't belong, score them and pick the winners.</p>
       </SectionHead>
 
       <section className="xmas-red relative mt-8 overflow-hidden rounded-3xl p-6 text-white md:p-8">
@@ -123,9 +138,23 @@ export function ContestAdmin() {
           })}
         </div>
         {settings && (
-          <p className="mt-5 text-xs text-white/60">
-            Entries close {fmt(settings.entries_close)} · voting closes {fmt(settings.votes_close)}.
-          </p>
+          <div className="mt-6 rounded-2xl bg-black/20 p-4">
+            <p className="text-sm text-white/75">
+              Now: entries close {fmt(settings.entries_close)} · voting closes {fmt(settings.votes_close)} (India time).
+              {new Date(settings.entries_close).getTime() <= Date.now() && <strong className="ml-1 text-[#ffd98a]">Entries are closed.</strong>}
+            </p>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <label className="text-xs text-white/70">
+                Entries close
+                <input type="datetime-local" value={closeAt.entries} onChange={(e) => setCloseAt((c) => ({ ...c, entries: e.target.value }))} className="mt-1 block rounded-xl bg-white px-3 py-2 text-sm text-[#2a1800]" />
+              </label>
+              <label className="text-xs text-white/70">
+                Voting closes
+                <input type="datetime-local" value={closeAt.votes} onChange={(e) => setCloseAt((c) => ({ ...c, votes: e.target.value }))} className="mt-1 block rounded-xl bg-white px-3 py-2 text-sm text-[#2a1800]" />
+              </label>
+              <button disabled={busy || !closeAt.entries || !closeAt.votes} onClick={saveDeadlines} className={gold}>Save dates</button>
+            </div>
+          </div>
         )}
       </section>
 

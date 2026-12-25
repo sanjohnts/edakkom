@@ -141,7 +141,8 @@ export function checkFiles(photos: File[], video: File | null) {
   if (!photos.length) return 'no-photo';
   if (photos.length > CONTEST.maxPhotos) return 'too-many';
   if (photos.some((f) => !f.type.startsWith('image/') || f.size > MAX_UPLOAD_MB.image * MB)) return 'photo-size';
-  if (video && (!video.type.startsWith('video/') || video.size > MAX_UPLOAD_MB.video * MB)) return 'video-size';
+  if (!video) return 'no-video';
+  if (!video.type.startsWith('video/') || video.size > MAX_UPLOAD_MB.video * MB) return 'video-size';
   return null;
 }
 
