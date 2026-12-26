@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore, type RefObject } from 'react';
-import { christmasStart } from './season';
+import { countdownTarget } from './season';
 
 /*
  * The Christmas countdown's ticking clock sound.
@@ -20,7 +20,7 @@ import { christmasStart } from './season';
  *
  * It fades out whenever no countdown is in view (scrolled away), and back in
  * when one scrolls into view again. It also goes quiet while the tab is
- * hidden, once Christmas Day starts, and when the visitor leaves the page.
+ * hidden, once the New Year starts, and when the visitor leaves the page.
  */
 
 const SRC = '/sounds/clock-tick-dragon.m4a';
@@ -158,7 +158,7 @@ function onVisibility() {
 
 /** A countdown is on screen: get ready to tick, and tick as soon as the browser allows. */
 function arm() {
-  const msLeft = christmasStart(new Date()) - Date.now();
+  const msLeft = countdownTarget(new Date()).at - Date.now();
   if (msLeft <= 0) return;
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return;
@@ -176,7 +176,7 @@ function arm() {
   void wake();
 }
 
-/** No countdown on screen (or Christmas has come): go quiet and stop listening. */
+/** No countdown on screen (or the New Year has come): go quiet and stop listening. */
 function disarm() {
   active = false;
   silence();

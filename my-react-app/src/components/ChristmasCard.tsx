@@ -2,7 +2,7 @@ import '@fontsource/yellowtail/latin-400.css';
 import { useEffect, useId, useMemo, useState, type CSSProperties, type FocusEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang, type L } from '../lib/i18n';
-import { daysToChristmas, splitTime, useChristmas, useChristmasCountdown } from '../lib/season';
+import { newYearOf, splitTime, useChristmas, useSeasonCountdown } from '../lib/season';
 import { Container } from './ui';
 import { BowShape, GOLD, Gift, HangingWreath, Lantern, TickButton, f, random, starPoints, tier } from './Christmas';
 
@@ -52,10 +52,10 @@ const SLIDES: Slide[] = [
   },
 ];
 
-function afterChristmas(now: Date): L {
-  return daysToChristmas(now) === 0
-    ? { en: 'Today is Christmas', ml: 'ഇന്ന് ക്രിസ്മസ്' }
-    : { en: 'Merry Christmas & a happy new year', ml: 'ക്രിസ്മസ് — പുതുവത്സര ആശംസകൾ' };
+/** Shown once the New Year has come (1–6 January). */
+function afterNewYear(now: Date): L {
+  const y = newYearOf(now);
+  return { en: `Happy New Year ${y}`, ml: `പുതുവത്സരാശംസകൾ ${y}` };
 }
 
 const UNITS: L[] = [
@@ -66,16 +66,21 @@ const UNITS: L[] = [
 ];
 
 /**
- * A live clock to midnight on 25 December, in the visitor's own time zone.
- * It keeps its own once-a-second state so only the clock re-renders, not the
- * whole card. From Christmas Day on it shows a greeting instead.
+ * A live clock to midnight on 25 December, then to midnight on 1 January, in
+ * the visitor's own time zone. It keeps its own once-a-second state so only
+ * the clock re-renders, not the whole card. From New Year's Day it shows a
+ * greeting instead.
  */
 function ChristmasCountdown({ start }: { start: Date }) {
   const { t } = useLang();
-  const { ms, now } = useChristmasCountdown(start);
-  if (ms <= 0) return <p className="label text-white/85">✦ {t(afterChristmas(now))}</p>;
+  const { ms, kind, now } = useSeasonCountdown(start);
+  if (ms <= 0) return <p className="label text-white/85">✦ {t(afterNewYear(now))}</p>;
   const parts = splitTime(ms);
-  const spoken = t({
+  const newYear = kind === 'newyear';
+  const spoken = t(newYear ? {
+    en: `${parts[0]} days, ${parts[1]} hours and ${parts[2]} minutes to the New Year`,
+    ml: `പുതുവത്സരത്തിന് ഇനി ${parts[0]} ദിവസം, ${parts[1]} മണിക്കൂർ, ${parts[2]} മിനിറ്റ്`,
+  } : {
     en: `${parts[0]} days, ${parts[1]} hours and ${parts[2]} minutes to Christmas`,
     ml: `ക്രിസ്മസിന് ഇനി ${parts[0]} ദിവസം, ${parts[1]} മണിക്കൂർ, ${parts[2]} മിനിറ്റ്`,
   });
@@ -83,7 +88,7 @@ function ChristmasCountdown({ start }: { start: Date }) {
   return (
     <div role="timer" aria-label={spoken} className="flex flex-col items-center lg:items-end">
       <div className="flex items-center gap-1.5">
-        <p aria-hidden className="label text-white/85">✦ {t({ en: 'Christmas in', ml: 'ക്രിസ്മസിന് ഇനി' })}</p>
+        <p aria-hidden className="label text-white/85">✦ {t(newYear ? { en: 'New Year in', ml: 'പുതുവത്സരത്തിന് ഇനി' } : { en: 'Christmas in', ml: 'ക്രിസ്മസിന് ഇനി' })}</p>
         <TickButton className="-my-2" />
       </div>
       <ol aria-hidden className="mt-3 flex gap-1">

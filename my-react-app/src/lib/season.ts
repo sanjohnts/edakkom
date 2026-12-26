@@ -37,20 +37,35 @@ export function christmasStart(now: Date) {
   return new Date(year, 11, 25).getTime();
 }
 
+export type CountdownKind = 'christmas' | 'newyear';
+
 /**
- * Milliseconds from now to Christmas, updated every second until it reaches
- * zero. `start` is the date useChristmas gave, so it only runs in the browser.
+ * What the countdown counts to: Christmas until Christmas Day starts, then
+ * midnight on 1 January, in the visitor's own time zone. In January both have
+ * passed, so the time left is zero or less.
  */
-export function useChristmasCountdown(start: Date) {
+export function countdownTarget(now: Date): { kind: CountdownKind; at: number } {
+  const xmas = christmasStart(now);
+  if (now.getTime() < xmas) return { kind: 'christmas', at: xmas };
+  return { kind: 'newyear', at: new Date(newYearOf(now), 0, 1).getTime() };
+}
+
+/**
+ * Milliseconds to Christmas, then to the New Year, updated every second until
+ * the New Year arrives. At midnight on 25 December it switches over by itself.
+ * `start` is the date useChristmas gave, so it only runs in the browser.
+ */
+export function useSeasonCountdown(start: Date) {
   const [now, setNow] = useState(() => start.getTime());
-  const ms = christmasStart(start) - now;
+  const { kind, at } = countdownTarget(new Date(now));
+  const ms = at - now;
   const running = ms > 0;
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [running]);
-  return { ms, now: new Date(now) };
+  return { ms, kind, now: new Date(now) };
 }
 
 /** Days, hours, minutes and seconds in `ms`. */

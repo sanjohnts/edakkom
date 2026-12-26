@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../lib/i18n';
-import { splitTime, useChristmas, useChristmasCountdown, useNewYear } from '../lib/season';
+import { splitTime, useChristmas, useNewYear, useSeasonCountdown } from '../lib/season';
 import { Container } from './ui';
 import { useTickSound } from '../lib/tick';
 
@@ -443,8 +443,8 @@ export function TickButton({ className = '' }: { className?: string }) {
 /**
  * A slim countdown banner across the top of the home hero, just below the
  * fairy lights: "Christmas in 12d 02h 27m 21s" and a link to the contest.
- * Shown from 1 December until Christmas Day starts; the hero's chip carries
- * the greeting after that.
+ * From Christmas Day it counts down to the New Year instead ("New Year in …"),
+ * and goes away at midnight on 1 January; the hero's chip carries the greeting.
  */
 export function HeroCountdown() {
   const christmas = useChristmas();
@@ -454,9 +454,10 @@ export function HeroCountdown() {
 
 function HeroCountdownBar({ start }: { start: Date }) {
   const { t } = useLang();
-  const { ms } = useChristmasCountdown(start);
+  const { ms, kind } = useSeasonCountdown(start);
   if (ms <= 0) return null;
   const [d, h, m, sec] = splitTime(ms);
+  const newYear = kind === 'newyear';
   const units = [
     [d, t({ en: 'd', ml: 'ദി' })],
     [h, t({ en: 'h', ml: 'മ' })],
@@ -474,7 +475,10 @@ function HeroCountdownBar({ start }: { start: Date }) {
         <div className="glass inline-flex items-center gap-3 rounded-full py-1.5 pr-1.5 pl-4 text-ivory sm:gap-4">
           <div
             role="timer"
-            aria-label={t({
+            aria-label={t(newYear ? {
+              en: `${d} days, ${h} hours and ${m} minutes to the New Year`,
+              ml: `പുതുവത്സരത്തിന് ഇനി ${d} ദിവസം, ${h} മണിക്കൂർ, ${m} മിനിറ്റ്`,
+            } : {
               en: `${d} days, ${h} hours and ${m} minutes to Christmas`,
               ml: `ക്രിസ്മസിന് ഇനി ${d} ദിവസം, ${h} മണിക്കൂർ, ${m} മിനിറ്റ്`,
             })}
@@ -482,7 +486,7 @@ function HeroCountdownBar({ start }: { start: Date }) {
           >
             <span aria-hidden className="label whitespace-nowrap text-ivory/80">
               <span className="text-[#f6d68a]">✦</span>
-              <span className="hidden sm:inline"> {t({ en: 'Christmas in', ml: 'ക്രിസ്മസിന് ഇനി' })}</span>
+              <span className="hidden sm:inline"> {t(newYear ? { en: 'New Year in', ml: 'പുതുവത്സരത്തിന് ഇനി' } : { en: 'Christmas in', ml: 'ക്രിസ്മസിന് ഇനി' })}</span>
             </span>
             <span aria-hidden className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
               {units.map(([n, u], i) => (
